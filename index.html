@@ -364,8 +364,63 @@ async function renderRooms(){
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
 function closeModal(){document.getElementById('modalBg').style.display='none'}
-function confirmJoin(){if(!pendingRoom)return;const p=document.getElementById('joinPass').value;if(pendingRoom.pass!==p){document.getElementById('modalError').textContent='비밀번호가 올바르지 않습니다.';return}const r=pendingRoom;closeModal();startGame(r.rule,r.time,'친구 대국 · '+r.name,false)}
-function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+aiLevel,true)}
+async function confirmJoin(){
+  if(!pendingRoom) return;
+
+  const p = document.getElementById('joinPass').value;
+
+  if(pendingRoom.pass !== p){
+    document.getElementById('modalError').textContent =
+      '비밀번호가 올바르지 않습니다.';
+    return;
+  }
+
+  const fb = window.WALLGO_FIREBASE;
+  const api = window.WALLGO_DB_API;
+
+  if(!fb || !api){
+    alert('Firebase 연결을 확인해주세요.');
+    return;
+  }
+
+  const roomId = pendingRoom.id;
+  const roomRef = api.ref(fb.db, 'rooms/' + roomId);
+
+  try {
+    const result = await api.runTransaction(roomRef, (room) => {
+      if(!room) return;
+
+      if(room.host === fb.user.uid) return;
+
+      if(room.guest) return;
+
+      if(room.status !== 'waiting') return;
+
+      room.guest = fb.user.uid;
+      room.status = 'playing';
+
+      return room;
+    });
+
+    if(!result.committed){
+      document.getElementById('modalError').textContent =
+        '이미 다른 사람이 입장했거나 입장할 수 없는 방입니다.';
+      return;
+    }
+
+    onlineRoomId = roomId;
+    onlineRole = 'guest';
+    myPlayer = 2;
+
+    closeModal();
+
+    alert('플레이어 2로 입장했어요!');
+
+  } catch(error) {
+    console.error('방 입장 실패:', error);
+    alert('방 입장에 실패했어요. 콘솔 오류를 확인해주세요.');
+  }
+}function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+aiLevel,true)}
 function startGame(rule,time,title,computer){
  current={rule,time,title};isAI=computer;firstPlayer=Math.random()<0.5?1:2;turn=firstPlayer;seconds=time;phase='setup';board=Array.from({length:N},()=>Array(N).fill(null));walls=new Set();pieces=[];selectedPiece=null;pendingMove=null;setupAdded={1:0,2:0};setupOrder=[firstPlayer,firstPlayer===1?2:1,firstPlayer===1?2:1,firstPlayer];setupIndex=0;gameOver=false;
  addPiece(1,2,2,'circle');addPiece(1,6,6,'circle');addPiece(2,2,6,'circle');addPiece(2,6,2,'circle');
