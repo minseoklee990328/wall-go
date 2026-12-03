@@ -530,5 +530,36 @@ window.WALLGO = {
   }
 };
 </script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getDatabase } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCL1o-XPdrXCdSAb6vD9aIqgyo3FQPq8Y8",
+    authDomain: "wall-go-online-90647.firebaseapp.com",
+    databaseURL: "https://wall-go-online-90647-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "wall-go-online-90647",
+    storageBucket: "wall-go-online-90647.firebasestorage.app",
+    messagingSenderId: "324416155227",
+    appId: "1:324416155227:web:80c0993f5f8cfd15be197e",
+    measurementId: "G-1P207Y68LC"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  signInAnonymously(auth)
+    .then(({ user }) => {
+      window.WALLGO_FIREBASE = { auth, db, user };
+      console.log("WALL GO Firebase 연결 성공!");
+    })
+    .catch((error) => {
+      console.error("Firebase 연결 실패:", error);
+      alert("Firebase 연결에 실패했어요. 오류를 확인해 주세요.");
+    });
+</script>
 </body>
 </html>
