@@ -308,7 +308,51 @@ async function createRoom(){
     alert('방 생성에 실패했어요. 콘솔 오류를 확인해주세요.');
   }
 }
-function renderRooms(){const el=document.getElementById('roomList');if(!rooms.length){el.innerHTML='<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';return}el.innerHTML=rooms.map(r=>`<div class="room"><div><strong>${escapeHTML(r.name)} ${r.pass?'<span class="tag">비밀번호</span>':'<span class="tag">바로 입장</span>'}</strong><small>${r.rule} · 턴 ${r.time}초 · 대기 중</small></div><div class="room-actions"><button onclick="openJoin('${r.id}')">입장하기</button></div></div>`).join('')}
+
+async function renderRooms(){
+  const el = document.getElementById('roomList');
+  const fb = window.WALLGO_FIREBASE;
+
+  if(!fb || !fb.db){
+    el.innerHTML = '<div class="empty">Firebase 연결 중...</div>';
+    return;
+  }
+
+  try {
+    const { ref, onValue } = await import(
+      'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js'
+    );
+
+    onValue(ref(fb.db, 'rooms'), (snapshot) => {
+      const data = snapshot.val() || {};
+
+      rooms = Object.entries(data)
+        .map(([id, room]) => ({ ...room, id }))
+        .filter(room => room.status === 'waiting')
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      if(!rooms.length){
+        el.innerHTML = '<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';
+        return;
+      }
+
+      el.innerHTML = rooms.map(r =>
+        `<div class="room">
+          <div>
+            <strong>${escapeHTML(r.name)} ${r.pass ? '<span class="tag">비밀번호</span>' : '<span class="tag">바로 입장</span>'}</strong>
+            <small>${escapeHTML(r.rule)} · 턴 ${r.time}초 · 대기 중</small>
+          </div>
+          <div class="room-actions">
+            <button onclick="openJoin('${r.id}')">입장하기</button>
+          </div>
+        </div>`
+      ).join('');
+    });
+  } catch(error) {
+    console.error('방 목록 불러오기 실패:', error);
+    el.innerHTML = '<div class="empty">방 목록을 불러오지 못했습니다.</div>';
+  }
+}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
 function closeModal(){document.getElementById('modalBg').style.display='none'}
