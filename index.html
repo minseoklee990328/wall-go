@@ -262,6 +262,14 @@ footer{color:#829084}
 <script>
 const N=7;
 let rooms=[],pendingRoom=null,current=null,turn=1,timer=null,seconds=30,phase='setup',board=[],walls=new Set(),pieces=[],selectedPiece=null,pendingMove=null,setupOrder=[],setupIndex=0,setupAdded={1:0,2:0},isAI=false,aiLevel='쉬움',gameOver=false,firstPlayer=1;
+// 온라인 대국 상태
+let onlineRoomId = null;
+let onlineRole = null;
+let myPlayer = 0;
+let roomUnsubscribe = null;
+let stateUnsubscribe = null;
+let applyingRemoteState = false;
+let onlineStarting = false;
 const key=(x,y)=>`${x},${y}`;
 const inBounds=(x,y)=>x>=1&&x<=N&&y>=1&&y<=N;
 
