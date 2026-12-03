@@ -422,10 +422,53 @@ async function confirmJoin(){
   }
 }function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+aiLevel,true)}
 function startGame(rule,time,title,computer){
- current={rule,time,title};isAI=computer;firstPlayer=Math.random()<0.5?1:2;turn=firstPlayer;seconds=time;phase='setup';board=Array.from({length:N},()=>Array(N).fill(null));walls=new Set();pieces=[];selectedPiece=null;pendingMove=null;setupAdded={1:0,2:0};setupOrder=[firstPlayer,firstPlayer===1?2:1,firstPlayer===1?2:1,firstPlayer];setupIndex=0;gameOver=false;
- addPiece(1,2,2,'circle');addPiece(1,6,6,'circle');addPiece(2,2,6,'circle');addPiece(2,6,2,'circle');
- document.getElementById('resultOverlay').classList.add('hidden');document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 7×7 · 턴 제한 '+time+'초 · 선공: 플레이어 '+firstPlayer;
- renderBoard();updateStatus();clearInterval(timer);timer=setInterval(tick,1000);maybeAISetup();
+  current={rule,time,title};
+  isAI=computer;
+
+  firstPlayer=Math.random()<0.5?1:2;
+  turn=firstPlayer;
+  seconds=time;
+  phase='setup';
+
+  board=Array.from({length:N},()=>Array(N).fill(null));
+  walls=new Set();
+  pieces=[];
+  selectedPiece=null;
+  pendingMove=null;
+
+  setupAdded={1:0,2:0};
+  setupOrder=[
+    firstPlayer,
+    firstPlayer===1?2:1,
+    firstPlayer===1?2:1,
+    firstPlayer
+  ];
+
+  setupIndex=0;
+  gameOver=false;
+
+  addPiece(1,2,2,'circle');
+  addPiece(1,6,6,'circle');
+  addPiece(2,2,6,'circle');
+  addPiece(2,6,2,'circle');
+
+  document.getElementById('resultOverlay').classList.add('hidden');
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+
+  document.getElementById('gameTitle').textContent=title;
+  document.getElementById('gameMeta').textContent=
+    rule+' · 7×7 · 턴 제한 '+time+'초 · 선공: 플레이어 '+firstPlayer;
+
+  renderBoard();
+  updateStatus();
+
+  clearInterval(timer);
+  timer=setInterval(tick,1000);
+
+  if(isAI){
+    maybeAISetup();
+  }
 }
 function addPiece(owner,x,y,type){if(!inBounds(x,y)||board[y-1][x-1])return null;const p={id:pieces.length+1,owner,x,y,type};pieces.push(p);board[y-1][x-1]=p.id;return p}
 function rebuildBoard(){board=Array.from({length:N},()=>Array(N).fill(null));for(const p of pieces)if(inBounds(p.x,p.y))board[p.y-1][p.x-1]=p.id}
