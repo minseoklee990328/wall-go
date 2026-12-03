@@ -326,7 +326,49 @@ function legalMoves(p){
  return unique.filter(q=>['up','right','down','left'].some(d=>canPlaceWall(q.x,q.y,d)));
 }
 function stayInPlace(){if(current.rule!=='벽바둑 1'||phase!=='play'||!selectedPiece)return;const p=pieces.find(q=>q.id===selectedPiece);if(!p||p.owner!==turn)return;pendingMove={pieceId:p.id,x:p.x,y:p.y,fromX:p.x,fromY:p.y};phase='wall';document.getElementById('gameStatus').textContent='제자리 이동을 선택했습니다. 인접한 방향에 벽을 설치하세요.';renderBoard()}
-function onCellClick(x,y){if(gameOver||isAI&&turn===2)return;if(phase==='setup'){placeSetup(x,y);return}if(phase==='wall')return;const occupant=getPieceAt(x,y);if(selectedPiece){const p=pieces.find(q=>q.id===selectedPiece);if(occupant&&occupant.owner===turn){selectedPiece=occupant.id;renderBoard();return}const move=legalMoves(p).find(q=>q.x===x&&q.y===y);if(move){pendingMove={pieceId:p.id,x,y,fromX:p.x,fromY:p.y};phase='wall';document.getElementById('gameStatus').textContent=`(${x},${y})로 이동 완료. 이제 인접한 방향에 벽을 설치하세요.`;renderBoard();return}}if(occupant&&occupant.owner===turn){selectedPiece=occupant.id;renderBoard()}}
+function onCellClick(x,y){
+ if(gameOver)return;
+
+ if(phase==='setup'){
+  if(isAI&&setupOrder[setupIndex]===2)return;
+  placeSetup(x,y);
+  return;
+ }
+
+ if(isAI&&turn===2)return;
+ if(phase==='wall')return;
+
+ const occupant=getPieceAt(x,y);
+
+ if(selectedPiece){
+  const p=pieces.find(q=>q.id===selectedPiece);
+
+  if(occupant&&occupant.owner===turn){
+   selectedPiece=occupant.id;
+   renderBoard();
+   return;
+  }
+
+  const move=legalMoves(p).find(q=>q.x===x&&q.y===y);
+
+  if(move){
+   pendingMove={
+    pieceId:p.id,x,y,
+    fromX:p.x,fromY:p.y
+   };
+   phase='wall';
+   document.getElementById('gameStatus').textContent=
+    `(${x},${y})로 이동 완료. 이제 인접한 방향에 벽을 설치하세요.`;
+   renderBoard();
+   return;
+  }
+ }
+
+ if(occupant&&occupant.owner===turn){
+  selectedPiece=occupant.id;
+  renderBoard();
+ }
+}
 function placeSetup(x,y,isAIPlacement=false){
  const owner=setupOrder[setupIndex];if(isAI&&owner===2&&!isAIPlacement)return;
  if(!inBounds(x,y)||getPieceAt(x,y))return;
@@ -440,6 +482,53 @@ function aiTurn(){
  if(allRegionsDetermined()){finishGame('모든 영역이 확정되었습니다.',null,'territory');return}
 }
 function backHome(){clearInterval(timer);current=null;gameOver=true;document.getElementById('resultOverlay').classList.add('hidden');document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
+window.WALLGO = {
+  getState(){
+    return {
+      current, turn, seconds, phase,
+      walls:[...walls],
+      pieces:JSON.parse(JSON.stringify(pieces)),
+      selectedPiece, pendingMove,
+      setupOrder:[...setupOrder],
+      setupIndex,
+      setupAdded:{...setupAdded},
+      gameOver, firstPlayer
+    };
+  },
+
+  setState(s){
+    current=s.current;
+    turn=s.turn;
+    seconds=s.seconds;
+    phase=s.phase;
+    walls=new Set(s.walls||[]);
+    pieces=s.pieces||[];
+    selectedPiece=s.selectedPiece??null;
+    pendingMove=s.pendingMove??null;
+    setupOrder=s.setupOrder||[];
+    setupIndex=s.setupIndex||0;
+    setupAdded=s.setupAdded||{1:0,2:0};
+    gameOver=!!s.gameOver;
+    firstPlayer=s.firstPlayer||1;
+    isAI=false;
+
+    rebuildBoard();
+    clearInterval(timer);
+
+    if(current&&!gameOver){
+      timer=setInterval(tick,1000);
+    }
+
+    renderBoard();
+    updateStatus();
+
+    if(gameOver){
+      document.getElementById('resultOverlay').classList.remove('hidden');
+    }else{
+      document.getElementById('resultOverlay').classList.add('hidden');
+    }
+  }
+};
 </script>
 </body>
 </html>
