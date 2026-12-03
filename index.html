@@ -204,7 +204,7 @@ footer{color:#829084}
 .edge{background:linear-gradient(90deg,#526d58,#293f32);box-shadow:0 1px 3px #fff,0 3px 5px #344a3655;border-radius:4px}
 .wall-hit{background:radial-gradient(circle at 32% 25%,#fff,#91c99b 54%,#4e9662);border:2px solid #f7fff5;box-shadow:0 2px 9px #355c3d55,0 0 0 4px #8fc99a55;width:20px;height:20px;animation:wallBeacon 1.1s ease-in-out infinite alternate}
 .wall-hit:hover{transform:scale(1.28);filter:brightness(1.1)}
-.cell-coord{color:#6e806a;opacity:.7;font-weight:700}
+.cell-coord{display:none!important}
 .result-overlay{background:rgba(28,43,33,.62);backdrop-filter:blur(14px)}
 .result-card{background:radial-gradient(circle at 50% 0%,#fff,#edf5e9 62%,#e0ebdc);border:1px solid #b9d2b7;box-shadow:0 28px 100px #1d382b66,inset 0 1px #fff;animation:resultPop .38s cubic-bezier(.2,.9,.2,1)}
 .result-card h2{color:#2c4935}.result-card p{color:#6b7d6d}.result-kicker{color:#668f70}
@@ -287,10 +287,9 @@ function renderBoard(){
  for(let y=N;y>=1;y--){for(let x=1;x<=N;x++){
   const cell=document.createElement('button');cell.className='square';cell.setAttribute('aria-label',`(${x},${y}) 칸`);
   const territory=territories.ownerByCell.get(key(x,y));if(territory===1)cell.classList.add('territory-p1');else if(territory===2)cell.classList.add('territory-p2');
-  const p=getPieceAt(x,y);if(p){const t=document.createElement('span');t.className='token '+(p.owner===1?'p1':'p2')+(p.type==='square'?' square-token':'');t.textContent=p.type==='square'?'■':'●';cell.appendChild(t)}
+  const p=getPieceAt(x,y);if(p){const t=document.createElement('span');t.className='token '+(p.owner===1?'p1':'p2')+(p.type==='square'?' square-token':'');cell.appendChild(t)}
   if(selectedPiece&&phase==='play'){const sel=pieces.find(p=>p.id===selectedPiece);if(sel&&sel.x===x&&sel.y===y)cell.classList.add('selected');if(sel&&legalMoves(sel).some(m=>m.x===x&&m.y===y))cell.classList.add('legal')}
   if(gameOver)cell.classList.add('game-finished');
-  const coord=document.createElement('span');coord.className='cell-coord';coord.textContent=`${x},${y}`;cell.appendChild(coord);
   cell.onclick=()=>onCellClick(x,y);
   const edges=[['up',x,y+1],['right',x+1,y],['down',x,y-1],['left',x-1,y]];
   edges.forEach(([d])=>{if(hasWall(x,y,d)){const e=document.createElement('i');e.className='edge '+({up:'top',right:'right',down:'bottom',left:'left'}[d]);cell.appendChild(e)}});
@@ -332,7 +331,7 @@ function placeSetup(x,y,isAIPlacement=false){
  const owner=setupOrder[setupIndex];if(isAI&&owner===2&&!isAIPlacement)return;
  if(!inBounds(x,y)||getPieceAt(x,y))return;
  const type=current.rule==='벽바둑 2'?'square':'circle';addPiece(owner,x,y,type);setupAdded[owner]++;setupIndex++;
- if(setupIndex>=setupOrder.length){phase='play';turn=firstPlayer;selectedPiece=null;document.getElementById('gameStatus').textContent=`배치 완료! 플레이어 ${firstPlayer}부터 시작합니다.`;}
+ if(setupIndex>=setupOrder.length){phase='play';turn=firstPlayer;selectedPiece=null;document.getElementById('gameStatus').textContent=`배치 완료! 플레이어 ${firstPlayer}부터 시작합니다.`;if(isAI&&turn===2)setTimeout(aiTurn,500);}
  else if(isAI&&setupOrder[setupIndex]===2){setTimeout(aiSetup,400)}
  renderBoard();updateStatus();
 }
