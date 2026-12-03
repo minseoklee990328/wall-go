@@ -42,16 +42,29 @@ footer{color:#71819e;font-size:12px;text-align:center;padding:30px 0 10px}
 .modal{width:min(500px,100%);background:#15223a;border:1px solid #405372;border-radius:20px;padding:24px;box-shadow:0 25px 80px #0009}
 .modal-top{display:flex;justify-content:space-between;align-items:center}.close{background:#293a57;color:white;border-radius:9px;padding:7px 11px}
 .game-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.game-board{margin:20px auto;background:#d9c393;padding:18px;border-radius:14px;width:min(100%,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);gap:0;box-shadow:0 16px 36px #0006}
-.cell{position:relative;border:0;background:transparent;min-width:0;padding:0}
-.cell:before,.cell:after{content:"";position:absolute;background:#826b49}
-.cell:before{height:1px;left:50%;right:-50%;top:50%}.cell:after{width:1px;top:50%;bottom:-50%;left:50%}
-.cell:nth-child(9n):before{right:50%}.cell:nth-last-child(-n+9):after{bottom:50%}
-.piece{position:absolute;width:74%;height:74%;left:13%;top:13%;border-radius:50%;z-index:2;box-shadow:inset -3px -4px 6px #0005,0 2px 3px #0005}
-.piece.b{background:#171a21}.piece.w{background:#faf8ef}
 .status{background:#0d182b;border:1px solid #30425f;padding:12px 15px;border-radius:12px;color:var(--muted);font-size:13px}
 .hidden{display:none!important}
-@media(max-width:760px){.wrap{padding:16px}.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{grid-template-columns:1fr}.hero-copy{padding:25px}.room{align-items:flex-start}.room-actions{flex-direction:column}.room-actions button{width:100%}}
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;margin-top:16px}
+.board-wrap{background:#d9c393;padding:10px;border-radius:14px;width:min(100%,560px);margin:auto;box-shadow:0 16px 36px #0006}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));aspect-ratio:1;background:#e7d3a8;gap:0}
+.square{position:relative;min-width:0;min-height:0;border:1px solid #9b8057;background:#e7d3a8;padding:0;display:flex;align-items:center;justify-content:center;color:#222}
+.square.selected{outline:3px solid #2d8d78;outline-offset:-4px;background:#d8c28f}
+.square.legal{background:#d2e6c6}
+.token{width:65%;height:65%;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:inset -3px -4px 6px #0005,0 2px 3px #0005;font-weight:900;font-size:clamp(11px,2vw,18px);pointer-events:none}
+.token.p1{background:#20232b;color:#fff}.token.p2{background:#faf8ef;color:#20232b;border:1px solid #aaa}
+.token.square-token{border-radius:5px;width:58%;height:58%}
+.edge{position:absolute;z-index:4;background:#3a2415;pointer-events:none;border-radius:3px}
+.edge.top{height:7px;left:-2px;right:-2px;top:-4px}.edge.bottom{height:7px;left:-2px;right:-2px;bottom:-4px}
+.edge.left{width:7px;top:-2px;bottom:-2px;left:-4px}.edge.right{width:7px;top:-2px;bottom:-2px;right:-4px}
+.cell-coord{position:absolute;left:3px;bottom:2px;font-size:8px;color:#8a744f;opacity:.6}
+.side-panel{display:grid;gap:12px}.side-panel .panel{padding:16px}
+.choice-row{display:flex;gap:8px;flex-wrap:wrap}
+.choice-row button{background:#263652;color:white;padding:9px 12px;border-radius:9px;border:1px solid #405372}
+.choice-row button.active{background:var(--accent);color:#10212a;border-color:var(--accent)}
+.help{font-size:12px;line-height:1.6;color:var(--muted)}
+#setupPrompt{line-height:1.6}
+@media(max-width:800px){.wrap{padding:16px}.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{grid-template-columns:1fr}.hero-copy{padding:25px}.game-layout{grid-template-columns:1fr}.side-panel{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.side-panel{grid-template-columns:1fr}.board-wrap{padding:6px}.token{width:72%;height:72%}.edge.top,.edge.bottom{height:6px}.edge.left,.edge.right{width:6px}}
 </style>
 </head>
 <body>
@@ -82,47 +95,135 @@ footer{color:#71819e;font-size:12px;text-align:center;padding:30px 0 10px}
 </main>
 <section id="game" class="hidden">
  <div class="game-top"><div><div class="eyebrow">MATCH IN PROGRESS</div><h2 id="gameTitle">대국</h2><div class="sub" id="gameMeta"></div></div><button class="ghost" onclick="backHome()">대국실 나가기</button></div>
- <div class="status" id="gameStatus">검은 돌 차례 · 보드 데모</div>
- <div class="game-board" id="gameBoard" aria-label="대국 보드"></div>
- <div class="row"><div class="status" id="timerStatus">남은 시간: 30초</div><div class="status" id="turnStatus">검은 돌 차례</div></div>
- <p class="sub" style="text-align:center;margin-top:14px">현재 보드는 화면 시연용입니다. 실제 벽바둑의 이동·벽 설치·승리 판정 규칙은 검증된 규칙 자료를 반영한 뒤 연결됩니다.</p>
+ <div class="status" id="gameStatus">시작 배치를 진행하세요.</div>
+ <div class="game-layout">
+  <div class="board-wrap"><div class="board" id="gameBoard" aria-label="7 곱하기 7 칸 보드"></div></div>
+  <div class="side-panel">
+   <div class="panel"><h3>진행 상황</h3><p id="setupPrompt">시작 배치 준비 중</p><div class="status" id="timerStatus">남은 시간: 30초</div><div class="status" id="turnStatus" style="margin-top:8px">플레이어 1 차례</div></div>
+   <div class="panel"><h3>말 선택</h3><div class="choice-row" id="pieceChoices"></div><p class="help">자기 말 하나를 선택한 뒤 이동할 칸을 누르세요.</p></div>
+   <div class="panel"><h3>벽 설치</h3><div class="choice-row" id="wallChoices"><button onclick="chooseWall('up')">위</button><button onclick="chooseWall('right')">오른쪽</button><button onclick="chooseWall('down')">아래</button><button onclick="chooseWall('left')">왼쪽</button></div><p class="help">말을 이동한 칸의 상·하·좌·우 중 한 곳에 벽을 반드시 설치해야 턴이 끝납니다.</p><button id="stayMove" class="ghost" style="width:100%;margin-top:8px" onclick="stayInPlace()">제자리에서 벽 설치 (벽바둑 Ⅰ)</button></div>
+   <div class="panel"><button class="ghost" style="width:100%" onclick="cancelSelection()">선택 취소</button><p class="help">벽은 칸 사이에 설치되며 겹치거나 보드 밖으로 나갈 수 없습니다.</p></div>
+  </div>
+ </div>
+ <p class="sub" style="text-align:center;margin-top:14px">현재 버전은 같은 기기에서 두 플레이어가 번갈아 두는 로컬 데모입니다. 온라인 실시간 대국은 서버 연결이 필요합니다.</p>
 </section>
-<footer>WALL GO · 첫 번째 프로토타입 · 온라인 멀티플레이 서버 연결 전</footer>
+<footer>WALL GO · 7×7 프로토타입 · 온라인 멀티플레이 서버 연결 전</footer>
 </div>
 <div class="modal-bg" id="modalBg"><div class="modal"><div class="modal-top"><h3 id="modalTitle">방 입장</h3><button class="close" onclick="closeModal()">닫기</button></div><p class="sub" id="modalInfo"></p><div id="passwordArea"><label for="joinPass">방 비밀번호</label><input id="joinPass" type="password" placeholder="비밀번호 입력"></div><button class="primary btn-wide" onclick="confirmJoin()">입장하기</button><div class="sub" id="modalError" style="color:var(--danger);margin-top:10px"></div></div></div>
 <script>
-let rooms=[], pendingRoom=null, current=null, turn='black', timer=null, seconds=30, board=[];
+const N=7;
+let rooms=[],pendingRoom=null,current=null,turn=1,timer=null,seconds=30,phase='setup',board=[],walls=new Set(),pieces=[],selectedPiece=null,pendingMove=null,setupOrder=[],setupIndex=0,setupAdded={1:0,2:0},isAI=false,aiLevel='쉬움',gameOver=false;
+const key=(x,y)=>`${x},${y}`;
+const inBounds=(x,y)=>x>=1&&x<=N&&y>=1&&y<=N;
 function createRoom(){
- const name=document.getElementById('createName').value.trim();
- if(!name){alert('방 이름을 입력해주세요.');document.getElementById('createName').focus();return}
- const room={id:Date.now()+Math.random(),name,pass:document.getElementById('createPass').value,rule:document.getElementById('createRule').value,time:Number(document.getElementById('createTime').value),players:1};
- rooms.unshift(room);renderRooms();document.getElementById('createName').value='';document.getElementById('createPass').value='';
- alert('데모 방이 생성됐어요! 공개 대국방 목록에서 확인할 수 있습니다.');
+ const name=document.getElementById('createName').value.trim();if(!name){alert('방 이름을 입력해주세요.');document.getElementById('createName').focus();return}
+ const room={id:Date.now()+Math.random(),name,pass:document.getElementById('createPass').value,rule:document.getElementById('createRule').value,time:Number(document.getElementById('createTime').value)};
+ rooms.unshift(room);renderRooms();document.getElementById('createName').value='';document.getElementById('createPass').value='';alert('데모 방이 생성됐어요! 공개 대국방 목록에서 확인할 수 있습니다.');
 }
-function renderRooms(){
- const el=document.getElementById('roomList');
- if(!rooms.length){el.innerHTML='<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';return}
- el.innerHTML=rooms.map(r=>`<div class="room"><div><strong>${escapeHTML(r.name)} ${r.pass?'<span class="tag">비밀번호</span>':'<span class="tag">바로 입장</span>'}</strong><small>${r.rule} · 턴 ${r.time}초 · 대기 중</small></div><div class="room-actions"><button onclick="openJoin('${r.id}')">입장하기</button></div></div>`).join('');
-}
+function renderRooms(){const el=document.getElementById('roomList');if(!rooms.length){el.innerHTML='<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';return}
+ el.innerHTML=rooms.map(r=>`<div class="room"><div><strong>${escapeHTML(r.name)} ${r.pass?'<span class="tag">비밀번호</span>':'<span class="tag">바로 입장</span>'}</strong><small>${r.rule} · 턴 ${r.time}초 · 대기 중</small></div><div class="room-actions"><button onclick="openJoin('${r.id}')">입장하기</button></div></div>`).join('')}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
 function closeModal(){document.getElementById('modalBg').style.display='none'}
-function confirmJoin(){if(!pendingRoom)return;const p=document.getElementById('joinPass').value;if(pendingRoom.pass!==p){document.getElementById('modalError').textContent='비밀번호가 올바르지 않습니다.';return}const r=pendingRoom;closeModal();startGame(r.rule,r.time,'친구 대국 · '+r.name)}
-function startAI(){startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+document.getElementById('aiLevel').value)}
-function startGame(rule,time,title){
- current={rule,time,title};seconds=time;turn='black';board=Array(81).fill(null);
- document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');
- document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 턴 제한 '+time+'초';
- drawBoard();updateTimer();clearInterval(timer);timer=setInterval(tick,1000);
+function confirmJoin(){if(!pendingRoom)return;const p=document.getElementById('joinPass').value;if(pendingRoom.pass!==p){document.getElementById('modalError').textContent='비밀번호가 올바르지 않습니다.';return}const r=pendingRoom;closeModal();startGame(r.rule,r.time,'친구 대국 · '+r.name,false)}
+function startAI(){startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+document.getElementById('aiLevel').value,true);aiLevel=document.getElementById('aiLevel').value}
+function startGame(rule,time,title,computer){
+ current={rule,time,title};isAI=computer;turn=1;seconds=time;phase='setup';board=Array.from({length:N},()=>Array(N).fill(null));walls=new Set();pieces=[];selectedPiece=null;pendingMove=null;setupAdded={1:0,2:0};setupOrder=[1,2,2,1];setupIndex=0;gameOver=false;
+ if(rule==='벽바둑 1'){
+  addPiece(1,2,2,'circle');addPiece(1,6,6,'circle');addPiece(2,2,6,'circle');addPiece(2,6,2,'circle');
+ }else{
+  addPiece(1,2,2,'circle');addPiece(1,6,6,'circle');addPiece(2,2,6,'circle');addPiece(2,6,2,'circle');
+ }
+ document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 7×7 · 턴 제한 '+time+'초';
+ renderChoices();renderBoard();updateStatus();clearInterval(timer);timer=setInterval(tick,1000);
+ if(isAI&&setupOrder[setupIndex]===2)setTimeout(aiSetup,450);
 }
-function drawBoard(){
- const el=document.getElementById('gameBoard');el.innerHTML='';
- board.forEach((v,i)=>{const b=document.createElement('button');b.className='cell';b.setAttribute('aria-label','보드 칸 '+(i+1));if(v){const s=document.createElement('span');s.className='piece '+(v==='black'?'b':'w');b.appendChild(s)}b.onclick=()=>playCell(i);el.appendChild(b)});
+function addPiece(owner,x,y,type){if(!inBounds(x,y)||board[y-1][x-1])return null;const p={id:pieces.length+1,owner,x,y,type};pieces.push(p);board[y-1][x-1]=p.id;return p}
+function getPieceAt(x,y){if(!inBounds(x,y))return null;const id=board[y-1][x-1];return id?pieces.find(p=>p.id===id):null}
+function renderChoices(){const el=document.getElementById('pieceChoices');el.innerHTML='';pieces.forEach(p=>{const b=document.createElement('button');b.textContent=`P${p.owner} ${p.type==='square'?'■':'●'}${p.id}`;b.classList.toggle('active',selectedPiece===p.id);b.disabled=phase!=='play'||p.owner!==turn||gameOver;b.onclick=()=>{selectedPiece=p.id;pendingMove=null;renderChoices();renderBoard();updateStatus()};el.appendChild(b)})}
+function renderBoard(){const el=document.getElementById('gameBoard');el.innerHTML='';
+ for(let y=N;y>=1;y--){for(let x=1;x<=N;x++){const cell=document.createElement('button');cell.className='square';cell.setAttribute('aria-label',`(${x},${y}) 칸`);
+  const p=getPieceAt(x,y);if(p){const t=document.createElement('span');t.className='token '+(p.owner===1?'p1':'p2')+(p.type==='square'?' square-token':'');t.textContent=p.type==='square'?'■':'●';cell.appendChild(t)}
+  if(selectedPiece&&phase==='play'){const sel=pieces.find(p=>p.id===selectedPiece);if(sel&&sel.x===x&&sel.y===y)cell.classList.add('selected');if(sel&&legalMoves(sel).some(m=>m.x===x&&m.y===y))cell.classList.add('legal')}
+  const coord=document.createElement('span');coord.className='cell-coord';coord.textContent=`${x},${y}`;cell.appendChild(coord);
+  cell.onclick=()=>onCellClick(x,y);
+  const edges=[['up',x,y+1],['right',x+1,y],['down',x,y-1],['left',x-1,y]];
+  edges.forEach(([d,nx,ny])=>{if(hasWall(x,y,d)){const e=document.createElement('i');e.className='edge '+({up:'top',right:'right',down:'bottom',left:'left'}[d]);cell.appendChild(e)}});
+  el.appendChild(cell);
+ }}
+ renderChoices();updateStatus();
 }
-function playCell(i){if(board[i])return;board[i]=turn;turn=turn==='black'?'white':'black';seconds=current.time;drawBoard();updateTimer();document.getElementById('gameStatus').textContent=(turn==='black'?'검은 돌':'흰 돌')+' 차례 · 보드 데모';if(current.title.startsWith('컴퓨터')&&turn==='white'){setTimeout(()=>{let empty=board.map((v,i)=>v===null?i:-1).filter(i=>i>=0);if(empty.length){board[empty[Math.floor(Math.random()*empty.length)]]='white';turn='black';seconds=current.time;drawBoard();updateTimer();}},450)}}
-function tick(){if(!current)return;seconds--;updateTimer();if(seconds<=0){clearInterval(timer);document.getElementById('gameStatus').textContent='시간 초과 · 데모에서는 턴이 자동으로 넘어갑니다.';turn=turn==='black'?'white':'black';seconds=current.time;timer=setInterval(tick,1000);updateTimer()}}
-function updateTimer(){document.getElementById('timerStatus').textContent='남은 시간: '+seconds+'초';document.getElementById('turnStatus').textContent=(turn==='black'?'검은 돌':'흰 돌')+' 차례'}
-function backHome(){clearInterval(timer);current=null;document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
+function edgeKey(x,y,d){if(d==='up')return `H:${x}:${y}`;if(d==='down')return `H:${x}:${y-1}`;if(d==='right')return `V:${x}:${y}`;return `V:${x-1}:${y}`}
+function hasWall(x,y,d){return walls.has(edgeKey(x,y,d))}
+function canPlaceWall(x,y,d){const nx=x+({up:0,right:1,down:0,left:-1}[d]),ny=y+({up:1,right:0,down:-1,left:0}[d]);if(!inBounds(nx,ny))return false;return !walls.has(edgeKey(x,y,d))}
+function blocked(x,y,nx,ny){if(!inBounds(nx,ny))return true;let d;if(nx===x+1&&ny===y)d='right';else if(nx===x-1&&ny===y)d='left';else if(nx===x&&ny===y+1)d='up';else if(nx===x&&ny===y-1)d='down';else return true;return walls.has(edgeKey(x,y,d))}
+function pathOpen(path){for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];if(blocked(a.x,a.y,b.x,b.y))return false;if(getPieceAt(b.x,b.y))return false}return true}
+function legalMoves(p){const out=[];if(current.rule==='벽바둑 1'){
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(const [dx,dy] of dirs){const a={x:p.x+dx,y:p.y+dy};if(inBounds(a.x,a.y)&&pathOpen([{x:p.x,y:p.y},a]))out.push(a);
+  const b={x:p.x+2*dx,y:p.y+2*dy};if(inBounds(b.x,b.y)&&pathOpen([{x:p.x,y:p.y},a,b]))out.push(b)}
+ // 2-step bends, including 0-step is not a normal move in this implementation; 0 is available as pass-like move.
+ for(const [dx1,dy1] of dirs)for(const [dx2,dy2] of dirs){if(dx1===dx2&&dy1===dy2||dx1===-dx2&&dy1===-dy2)continue;const a={x:p.x+dx1,y:p.y+dy1},b={x:a.x+dx2,y:a.y+dy2};if(inBounds(a.x,a.y)&&inBounds(b.x,b.y)&&pathOpen([{x:p.x,y:p.y},a,b]))out.push(b)}
+ }else if(p.type==='square'){
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(let n=1;n<=2;n++){const path=[{x:p.x,y:p.y}];for(let k=1;k<=n;k++)path.push({x:p.x+dx*k,y:p.y+dy*k});const q=path[path.length-1];if(!inBounds(q.x,q.y)||!pathOpen(path))break;out.push(q)}
+ }else{
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a={x:p.x+dx,y:p.y+dy};if(inBounds(a.x,a.y)&&pathOpen([{x:p.x,y:p.y},a]))out.push(a);
+   for(const [tx,ty] of [[-dy,dx],[dy,-dx]]){const b={x:a.x+tx,y:a.y+ty};if(inBounds(a.x,a.y)&&inBounds(b.x,b.y)&&pathOpen([{x:p.x,y:p.y},a,b]))out.push(b)}
+  }
+ }
+ const unique=new Map(out.map(q=>[key(q.x,q.y),q]));return [...unique.values()];
+}
+function stayInPlace(){
+ if(current.rule!=='벽바둑 1'||phase!=='play'||!selectedPiece)return;
+ const p=pieces.find(q=>q.id===selectedPiece);if(!p||p.owner!==turn)return;
+ pendingMove={pieceId:p.id,x:p.x,y:p.y};phase='wall';
+ document.getElementById('gameStatus').textContent='제자리 이동을 선택했습니다. 인접한 방향에 벽을 설치하세요.';
+ renderBoard();updateStatus();
+}
+function onCellClick(x,y){
+ if(gameOver)return;
+ if(phase==='setup'){placeSetup(x,y);return}
+ if(phase==='wall')return;
+ const occupant=getPieceAt(x,y);
+ if(selectedPiece){const p=pieces.find(q=>q.id===selectedPiece);if(occupant&&occupant.owner===turn){selectedPiece=occupant.id;renderBoard();return}
+  const move=legalMoves(p).find(q=>q.x===x&&q.y===y);if(move){pendingMove={pieceId:p.id,x,y};phase='wall';document.getElementById('gameStatus').textContent=`(${x},${y})로 이동 완료. 이제 인접한 방향에 벽을 설치하세요.`;renderBoard();return}}
+ if(occupant&&occupant.owner===turn){selectedPiece=occupant.id;renderBoard()}
+}
+function placeSetup(x,y){const owner=setupOrder[setupIndex];if(isAI&&owner===2)return;if(!inBounds(x,y)||getPieceAt(x,y))return;const type=current.rule==='벽바둑 2'?'square':'circle';addPiece(owner,x,y,type);setupAdded[owner]++;setupIndex++;
+ if(setupIndex>=setupOrder.length){phase='play';turn=1;selectedPiece=null;document.getElementById('gameStatus').textContent='배치 완료! 플레이어 1부터 시작합니다.';}else if(isAI&&setupOrder[setupIndex]===2){setTimeout(aiSetup,400)}
+ renderBoard();updateStatus();
+}
+function setupAISecondPlayer(){// Computer controls player 2; place two extra pieces in safe central-ish empty cells.
+ const spots=[[5,4],[5,5]];for(const [x,y] of spots){if(!getPieceAt(x,y))addPiece(2,x,y,current.rule==='벽바둑 2'?'square':'circle')}
+ phase='play';turn=1;renderBoard();updateStatus();
+}
+function aiSetup(){if(!isAI||phase!=='setup'||setupOrder[setupIndex]!==2)return;const candidates=[];for(let y=1;y<=N;y++)for(let x=1;x<=N;x++)if(!getPieceAt(x,y))candidates.push([x,y]);const [x,y]=candidates[Math.floor(Math.random()*candidates.length)];placeSetup(x,y)}
+function chooseWall(d){
+ if(phase!=='wall'||!pendingMove)return;const p=pieces.find(q=>q.id===pendingMove.pieceId);if(!canPlaceWall(pendingMove.x,pendingMove.y,d)){document.getElementById('gameStatus').textContent='그 방향에는 벽을 설치할 수 없습니다. 다른 방향을 선택하세요.';return}
+ walls.add(edgeKey(pendingMove.x,pendingMove.y,d));p.x=pendingMove.x;p.y=pendingMove.y;pendingMove=null;phase='play';selectedPiece=null;turn=turn===1?2:1;seconds=current.time;renderBoard();if(checkNoMoves()){finishGame('이동할 수 있는 말이 없어 게임이 종료되었습니다.')}else if(isAI&&turn===2){setTimeout(aiTurn,500)}
+}
+function cancelSelection(){if(phase==='wall'){pendingMove=null;phase='play';document.getElementById('gameStatus').textContent='이동을 취소했습니다. 다시 말을 선택하세요.'}selectedPiece=null;renderBoard()}
+function checkNoMoves(){return !pieces.some(p=>p.owner===turn&&(legalMoves(p).length>0||(current.rule==='벽바둑 1'&&['up','right','down','left'].some(d=>canPlaceWall(p.x,p.y,d)))))}
+function regionStats(){
+ const seen=new Set(),sizes=[];for(let y=1;y<=N;y++)for(let x=1;x<=N;x++){if(seen.has(key(x,y)))continue;let q=[[x,y]],count=0;seen.add(key(x,y));while(q.length){const [cx,cy]=q.pop();count++;for(const [d,dx,dy] of [['up',0,1],['right',1,0],['down',0,-1],['left',-1,0]]){const nx=cx+dx,ny=cy+dy;if(!inBounds(nx,ny)||seen.has(key(nx,ny))||hasWall(cx,cy,d))continue;seen.add(key(nx,ny));q.push([nx,ny])}}sizes.push(count)}return sizes.sort((a,b)=>b-a)
+}
+function allRegionsDetermined(){// A region is considered finalized when every adjacent inter-region edge is walled; currently report components for the end screen only.
+ return false;
+}
+function finishGame(reason){gameOver=true;clearInterval(timer);const sizes=regionStats();document.getElementById('gameStatus').textContent=reason;const msg=`영역 크기: ${sizes.join(', ')}칸`;document.getElementById('setupPrompt').textContent=msg;document.getElementById('timerStatus').textContent='대국 종료';document.getElementById('turnStatus').textContent='결과 확인';}
+function updateStatus(){
+ const setup=document.getElementById('setupPrompt');if(phase==='setup'){const owner=setupOrder[setupIndex];setup.textContent=`추가 말 배치 ${setupIndex+1}/4 · 플레이어 ${owner} 차례 (${owner===1?'검은색':'흰색'})`;document.getElementById('gameStatus').textContent=`플레이어 ${owner}가 빈 칸에 추가 말을 놓으세요.`}
+ else if(phase==='wall'){setup.textContent='이동 완료 · 벽 설치 대기';}
+ else {setup.textContent=`플레이어 ${turn} 차례 · 말 이동 후 벽 설치`;document.getElementById('gameStatus').textContent=`플레이어 ${turn} 차례 · 말을 선택하고 이동하세요.`}
+ document.getElementById('turnStatus').textContent=phase==='setup'?`배치: 플레이어 ${setupOrder[setupIndex]}`:`플레이어 ${turn} 차례`;
+ document.getElementById('timerStatus').textContent=`남은 시간: ${seconds}초`;renderChoices();
+}
+function tick(){if(!current||gameOver)return;seconds--;document.getElementById('timerStatus').textContent=`남은 시간: ${seconds}초`;if(seconds<=0){seconds=current.time;if(phase==='wall'){document.getElementById('gameStatus').textContent='시간 초과! 이동은 유지됩니다. 벽을 설치해야 턴이 넘어갑니다.'}else{document.getElementById('gameStatus').textContent='시간 초과! 데모에서는 턴이 자동으로 넘어갑니다.';if(phase==='play'){turn=turn===1?2:1;selectedPiece=null;if(isAI&&turn===2)setTimeout(aiTurn,400)}}updateStatus()}}
+function aiTurn(){if(!isAI||turn!==2||phase!=='play'||gameOver)return;const options=[];for(const p of pieces.filter(p=>p.owner===2)){for(const m of legalMoves(p)){for(const d of ['up','right','down','left'])if(canPlaceWall(m.x,m.y,d))options.push({p,m,d})}}
+ if(!options.length){finishGame('컴퓨터가 이동할 수 없어 게임이 종료되었습니다.');return}
+ const pick=options[Math.floor(Math.random()*options.length)];pick.p.x=pick.m.x;pick.p.y=pick.m.y;walls.add(edgeKey(pick.m.x,pick.m.y,pick.d));turn=1;seconds=current.time;renderBoard();if(checkNoMoves())finishGame('플레이어 1이 이동할 수 없어 게임이 종료되었습니다.')
+}
+function backHome(){clearInterval(timer);current=null;gameOver=true;document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
 </script>
 </body>
 </html>
