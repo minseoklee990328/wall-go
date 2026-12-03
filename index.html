@@ -678,24 +678,33 @@ function backHome(){clearInterval(timer);current=null;gameOver=true;document.get
 window.WALLGO = {
   getState(){
     return {
-      current, turn, seconds, phase,
+      current,
+      turn,
+      seconds,
+      phase,
       walls:[...walls],
       pieces:JSON.parse(JSON.stringify(pieces)),
-      selectedPiece, pendingMove,
+      selectedPiece,
+      pendingMove,
       setupOrder:[...setupOrder],
       setupIndex,
       setupAdded:{...setupAdded},
-      gameOver, firstPlayer
+      gameOver,
+      firstPlayer
     };
   },
 
   setState(s){
+    if(!s) return;
+
+    applyingRemoteState=true;
+
     current=s.current;
     turn=s.turn;
     seconds=s.seconds;
     phase=s.phase;
     walls=new Set(s.walls||[]);
-    pieces=s.pieces||[];
+    pieces=JSON.parse(JSON.stringify(s.pieces||[]));
     selectedPiece=s.selectedPiece??null;
     pendingMove=s.pendingMove??null;
     setupOrder=s.setupOrder||[];
@@ -706,6 +715,7 @@ window.WALLGO = {
     isAI=false;
 
     rebuildBoard();
+
     clearInterval(timer);
 
     if(current&&!gameOver){
@@ -720,6 +730,8 @@ window.WALLGO = {
     }else{
       document.getElementById('resultOverlay').classList.add('hidden');
     }
+
+    applyingRemoteState=false;
   }
 };
 </script>
