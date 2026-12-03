@@ -576,14 +576,50 @@ function aiSetup(){
  const candidates=[];for(let y=1;y<=N;y++)for(let x=1;x<=N;x++)if(!getPieceAt(x,y))candidates.push([x,y]);
  if(!candidates.length)return;const [x,y]=candidates[Math.floor(Math.random()*candidates.length)];placeSetup(x,y,true);
 }
-function chooseWall(d){
- if(phase!=='wall'||!pendingMove||gameOver)return;
- const p=pieces.find(q=>q.id===pendingMove.pieceId);if(!p)return;
- if(!canPlaceWall(pendingMove.x,pendingMove.y,d)){document.getElementById('gameStatus').textContent='그 방향에는 벽을 설치할 수 없습니다. 다른 방향을 선택하세요.';return}
- walls.add(edgeKey(pendingMove.x,pendingMove.y,d));p.x=pendingMove.x;p.y=pendingMove.y;pendingMove=null;phase='play';selectedPiece=null;turn=turn===1?2:1;seconds=current.time;renderBoard();
- if(checkNoMoves()){finishGame(`플레이어 ${turn}이 이동할 수 없습니다.`,turn===1?2:1,'no-moves');return}
- if(allRegionsDetermined()){finishGame('모든 영역이 확정되었습니다.',null,'territory');return}
- if(isAI&&turn===2)setTimeout(aiTurn,500);
+async function chooseWall(d){
+  if(phase!=='wall'||!pendingMove||gameOver)return;
+
+  const p=pieces.find(q=>q.id===pendingMove.pieceId);
+  if(!p)return;
+
+  if(!canPlaceWall(pendingMove.x,pendingMove.y,d)){
+    document.getElementById('gameStatus').textContent=
+      '그 방향에는 벽을 설치할 수 없습니다. 다른 방향을 선택하세요.';
+    return;
+  }
+
+  walls.add(edgeKey(pendingMove.x,pendingMove.y,d));
+
+  p.x=pendingMove.x;
+  p.y=pendingMove.y;
+
+  pendingMove=null;
+  phase='play';
+  selectedPiece=null;
+  turn=turn===1?2:1;
+  seconds=current.time;
+
+  renderBoard();
+
+  if(checkNoMoves()){
+    finishGame(
+      `플레이어 ${turn}이 이동할 수 없습니다.`,
+      turn===1?2:1,
+      'no-moves'
+    );
+  }else if(allRegionsDetermined()){
+    finishGame('모든 영역이 확정되었습니다.',null,'territory');
+  }else if(isAI&&turn===2){
+    setTimeout(aiTurn,500);
+  }
+
+  if(onlineRoomId && !applyingRemoteState){
+    try{
+      await window.WALLGO_ONLINE.publish();
+    }catch(error){
+      console.error('게임 상태 전송 실패:',error);
+    }
+  }
 }
 function endTurn(){turn=turn===1?2:1;seconds=current.time;renderBoard();if(checkNoMoves()){finishGame(`플레이어 ${turn}이 이동할 수 없어 게임이 종료되었습니다.`);return}if(isAI&&turn===2)setTimeout(aiTurn,500)}
 function passTurn(message){if(gameOver)return;if(phase==='wall'&&pendingMove){const p=pieces.find(q=>q.id===pendingMove.pieceId);if(p){p.x=pendingMove.fromX;p.y=pendingMove.fromY;rebuildBoard()}pendingMove=null}if(phase==='setup'){setupIndex++;if(setupIndex>=4){phase='play';turn=firstPlayer;selectedPiece=null}else{document.getElementById('gameStatus').textContent=message+' 배치 차례를 건너뜁니다.';seconds=current.time;renderBoard();maybeAISetup();return}}else{phase='play';selectedPiece=null;turn=turn===1?2:1}seconds=current.time;document.getElementById('gameStatus').textContent=message+' 차례를 넘깁니다.';renderBoard();if(checkNoMoves()){finishGame(`플레이어 ${turn}이 이동할 수 없어 게임이 종료되었습니다.`);return}if(isAI&&turn===2)setTimeout(aiTurn,450)}
@@ -778,6 +814,48 @@ window.WALLGO_DB_API = {
       console.error("Firebase 연결 실패:", error);
       alert("Firebase 연결에 실패했어요. 오류를 확인해 주세요.");
     });
+ // 온라인 게임 상태 구독
+window.WALLGO_ONLINE = {
+  async listen(roomId){
+    const fb = window.WALLGO_FIREBASE;
+    const api = window.WALLGO_DB_API;
+
+    if(!fb || !api) return;
+
+    if(stateUnsubscribe){
+      stateUnsubscribe();
+      stateUnsubscribe = null;
+    }
+
+    const gameRef = api.ref(
+      fb.db,
+      'rooms/' + roomId + '/game'
+    );
+
+    stateUnsubscribe = api.onValue(gameRef, snapshot => {
+      const state = snapshot.val();
+
+      if(!state) return;
+
+      window.WALLGO.setState(state);
+    });
+  },
+
+  async publish(){
+    const fb = window.WALLGO_FIREBASE;
+    const api = window.WALLGO_DB_API;
+
+    if(!fb || !api || !onlineRoomId) return;
+    if(applyingRemoteState) return;
+
+    const gameRef = api.ref(
+      fb.db,
+      'rooms/' + onlineRoomId + '/game'
+    );
+
+    await api.set(gameRef, window.WALLGO.getState());
+  }
+};
 </script>
 </body>
 </html>
