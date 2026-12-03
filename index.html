@@ -23,18 +23,24 @@ label{display:block;color:#c7d3e9;font-size:13px;font-weight:700;margin:13px 0 7
 .empty{color:var(--muted);padding:20px;text-align:center;border:1px dashed #344664;border-radius:12px}footer{color:#71819e;font-size:12px;text-align:center;padding:30px 0 10px}
 .modal-bg{position:fixed;inset:0;background:#050914c9;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal{width:min(500px,100%);background:#15223a;border:1px solid #405372;border-radius:20px;padding:24px;box-shadow:0 25px 80px #0009}.modal-top{display:flex;justify-content:space-between;align-items:center}.close{background:#293a57;color:white;border-radius:9px;padding:7px 11px}
 .game-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.status{background:#0d182b;border:1px solid #30425f;padding:12px 15px;border-radius:12px;color:var(--muted);font-size:13px}.hidden{display:none!important}
-.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;margin-top:16px}.board-wrap{background:#d9c393;padding:10px;border-radius:14px;width:min(100%,560px);margin:auto;box-shadow:0 16px 36px #0006}.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));aspect-ratio:1;background:#e7d3a8;gap:0}
+.game-layout{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px}.side-panel{display:grid;grid-template-columns:1fr;width:min(100%,560px)}.side-panel .panel:nth-child(n+2){display:none!important}.board-wrap{background:linear-gradient(145deg,#e8d5ad,#b99662);padding:13px;border-radius:20px;width:min(100%,560px);margin:auto;box-shadow:0 18px 42px #0008,inset 0 2px 5px #fff8}.board{border-radius:9px;overflow:visible;background:#e7d3a8;box-shadow:inset 0 0 0 2px #806744}.board-wrap{background:#d9c393;padding:10px;border-radius:14px;width:min(100%,560px);margin:auto;box-shadow:0 16px 36px #0006}.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));aspect-ratio:1;background:#e7d3a8;gap:0}
 .square{position:relative;min-width:0;min-height:0;border:1px solid #9b8057;background:#e7d3a8;padding:0;display:flex;align-items:center;justify-content:center;color:#222}.square.selected{outline:3px solid #2d8d78;outline-offset:-4px;background:#d8c28f}.square.legal{background:#d2e6c6}
 .square.territory-p1{background:#8dbaf2!important}.square.territory-p2{background:#f2a0a0!important}
 .square.territory-p1 .cell-coord,.square.territory-p2 .cell-coord{color:#26344a;opacity:.85}
 .wall-hit{position:absolute;z-index:6;width:17px;height:17px;border-radius:50%;background:#2678e8;border:2px solid #fff;box-shadow:0 1px 5px #0008;cursor:pointer}
-.wall-hit.top{top:0;left:50%;transform:translate(-50%,-45%)}.wall-hit.right{right:0;top:50%;transform:translate(45%,-50%)}.wall-hit.bottom{bottom:0;left:50%;transform:translate(-50%,45%)}.wall-hit.left{left:0;top:50%;transform:translate(-45%,-50%)}
+.wall-hit.up{top:0;left:50%;transform:translate(-50%,-45%)}.wall-hit.right{right:0;top:50%;transform:translate(45%,-50%)}.wall-hit.down{bottom:0;left:50%;transform:translate(-50%,45%)}.wall-hit.left{left:0;top:50%;transform:translate(-45%,-50%)}
 .square.game-finished{cursor:default}
 .token{width:65%;height:65%;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;box-shadow:inset -3px -4px 6px #0005,0 2px 3px #0005;font-weight:900;font-size:clamp(11px,2vw,18px);pointer-events:none}.token.p1{background:#2878e8;color:#fff;border:2px solid #164b9c}.token.p2{background:#ed4545;color:#fff;border:2px solid #a51e2c}.token.square-token{border-radius:5px;width:58%;height:58%}
 .edge{position:absolute;z-index:4;background:#3a2415;pointer-events:none;border-radius:3px}.edge.top{height:7px;left:-2px;right:-2px;top:-4px}.edge.bottom{height:7px;left:-2px;right:-2px;bottom:-4px}.edge.left{width:7px;top:-2px;bottom:-2px;left:-4px}.edge.right{width:7px;top:-2px;bottom:-2px;right:-4px}
 .cell-coord{position:absolute;left:3px;bottom:2px;font-size:8px;color:#8a744f;opacity:.6}.side-panel{display:grid;gap:12px}.side-panel .panel{padding:16px}.choice-row{display:flex;gap:8px;flex-wrap:wrap}.choice-row button{background:#263652;color:white;padding:9px 12px;border-radius:9px;border:1px solid #405372}.choice-row button.active{background:var(--accent);color:#10212a;border-color:var(--accent)}.help{font-size:12px;line-height:1.6;color:var(--muted)}#setupPrompt{line-height:1.6}
-@media(max-width:800px){.wrap{padding:16px}.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{grid-template-columns:1fr}.hero-copy{padding:25px}.game-layout{grid-template-columns:1fr}.side-panel{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.side-panel{grid-template-columns:1fr}.board-wrap{padding:6px}.token{width:72%;height:72%}.edge.top,.edge.bottom{height:6px}.edge.left,.edge.right{width:6px}}
+@media(max-width:800px){.wrap{padding:16px}.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{grid-template-columns:1fr}.hero-copy{padding:25px}.game-layout{display:flex}.side-panel{grid-template-columns:1fr}}
+@media(max-width:520px){.board-wrap{padding:7px;border-radius:14px}.token{width:72%;height:72%}.edge.top,.edge.bottom{height:6px}.edge.left,.edge.right{width:6px}.wall-hit{width:19px;height:19px}}
+
+.result-overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,19,.82);backdrop-filter:blur(8px)}
+.result-card{width:min(440px,100%);padding:30px;border-radius:24px;text-align:center;background:linear-gradient(145deg,#1c2c49,#101a2e);border:1px solid #557094;box-shadow:0 25px 90px #000b;animation:resultPop .25s ease-out}
+.result-kicker{font-size:11px;letter-spacing:.2em;color:var(--accent);font-weight:900}.result-card h2{font-size:clamp(30px,7vw,44px);margin:14px 0 8px;color:#fff}.result-card p{color:var(--muted);line-height:1.6}.result-scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}.result-scores>div{display:grid;gap:7px;padding:16px 10px;border-radius:14px;background:#0b1425;border:1px solid #30425f}.result-scores strong{font-size:13px}.result-scores b{font-size:22px}.score-dot{width:12px;height:12px;border-radius:50%;margin:auto}.score-dot.blue{background:#2878e8}.score-dot.red{background:#ed4545}.result-card .primary{width:100%}@keyframes resultPop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.square.selected{outline:4px solid #16a085;outline-offset:-5px;box-shadow:inset 0 0 0 3px #ffffff88}.square.legal{background:#d6edc8!important;box-shadow:inset 0 0 0 3px #5d9b57}.token{transition:transform .15s,filter .15s}.square.selected .token{transform:scale(1.08);filter:drop-shadow(0 0 5px #fff)}
+
 </style>
 </head>
 <body>
@@ -54,6 +60,9 @@ label{display:block;color:#c7d3e9;font-size:13px;font-weight:700;margin:13px 0 7
 <section class="panel"><div class="room-list" id="roomList"><div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div></div></section>
 </main>
 <section id="game" class="hidden">
+ <div id="resultOverlay" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result-card"><div class="result-kicker">WALL GO · MATCH RESULT</div><h2 id="resultTitle">플레이어 1 승리!</h2><p id="resultReason">대국이 종료되었습니다.</p><div class="result-scores"><div><span class="score-dot blue"></span><strong>플레이어 1</strong><b id="resultP1">0칸</b></div><div><span class="score-dot red"></span><strong>플레이어 2</strong><b id="resultP2">0칸</b></div></div><button class="primary" onclick="backHome()">대국실로 돌아가기</button></div>
+ </div>
  <div class="game-top"><div><div class="eyebrow">MATCH IN PROGRESS</div><h2 id="gameTitle">대국</h2><div class="sub" id="gameMeta"></div></div><button class="ghost" onclick="backHome()">대국실 나가기</button></div>
  <div class="status" id="gameStatus">시작 배치를 진행하세요.</div>
  <div class="game-layout"><div class="board-wrap"><div class="board" id="gameBoard" aria-label="7 곱하기 7 칸 보드"></div></div>
@@ -84,7 +93,7 @@ function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(do
 function startGame(rule,time,title,computer){
  current={rule,time,title};isAI=computer;firstPlayer=Math.random()<0.5?1:2;turn=firstPlayer;seconds=time;phase='setup';board=Array.from({length:N},()=>Array(N).fill(null));walls=new Set();pieces=[];selectedPiece=null;pendingMove=null;setupAdded={1:0,2:0};setupOrder=[firstPlayer,firstPlayer===1?2:1,firstPlayer===1?2:1,firstPlayer];setupIndex=0;gameOver=false;
  addPiece(1,2,2,'circle');addPiece(1,6,6,'circle');addPiece(2,2,6,'circle');addPiece(2,6,2,'circle');
- document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 7×7 · 턴 제한 '+time+'초 · 선공: 플레이어 '+firstPlayer;
+ document.getElementById('resultOverlay').classList.add('hidden');document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 7×7 · 턴 제한 '+time+'초 · 선공: 플레이어 '+firstPlayer;
  renderBoard();updateStatus();clearInterval(timer);timer=setInterval(tick,1000);maybeAISetup();
 }
 function addPiece(owner,x,y,type){if(!inBounds(x,y)||board[y-1][x-1])return null;const p={id:pieces.length+1,owner,x,y,type};pieces.push(p);board[y-1][x-1]=p.id;return p}
@@ -142,7 +151,7 @@ function placeSetup(x,y,isAIPlacement=false){
  const owner=setupOrder[setupIndex];if(isAI&&owner===2&&!isAIPlacement)return;
  if(!inBounds(x,y)||getPieceAt(x,y))return;
  const type=current.rule==='벽바둑 2'?'square':'circle';addPiece(owner,x,y,type);setupAdded[owner]++;setupIndex++;
- if(setupIndex>=setupOrder.length){phase='play';turn=1;selectedPiece=null;document.getElementById('gameStatus').textContent='배치 완료! 플레이어 1부터 시작합니다.';}
+ if(setupIndex>=setupOrder.length){phase='play';turn=firstPlayer;selectedPiece=null;document.getElementById('gameStatus').textContent=`배치 완료! 플레이어 ${firstPlayer}부터 시작합니다.`;}
  else if(isAI&&setupOrder[setupIndex]===2){setTimeout(aiSetup,400)}
  renderBoard();updateStatus();
 }
@@ -187,11 +196,12 @@ function finishGame(reason,winner=null,kind='no-moves'){
  const stats=territoryData();let result='무승부';
  if(kind==='no-moves'&&winner)result=`플레이어 ${winner} 승리!`;
  else if(stats.p1>stats.p2)result='플레이어 1 승리!';else if(stats.p2>stats.p1)result='플레이어 2 승리!';
- const detail=`${reason} ${result} · 파란 영역 ${stats.p1}칸 / 빨간 영역 ${stats.p2}칸 / 미소유 ${stats.unclaimed}칸`;
- document.getElementById('gameStatus').textContent=detail;
+ document.getElementById('gameStatus').textContent=`대국 종료 · ${result} · ${reason}`;
  document.getElementById('setupPrompt').textContent=`최종 점수 — 플레이어 1(파랑): ${stats.p1}칸 · 플레이어 2(빨강): ${stats.p2}칸 · 미소유: ${stats.unclaimed}칸`;
  document.getElementById('timerStatus').textContent='대국 종료';document.getElementById('turnStatus').textContent=result;
- renderBoard();
+ document.getElementById('resultTitle').textContent=result;document.getElementById('resultReason').textContent=reason;
+ document.getElementById('resultP1').textContent=`${stats.p1}칸`;document.getElementById('resultP2').textContent=`${stats.p2}칸`;
+ renderBoard();document.getElementById('resultOverlay').classList.remove('hidden');
 }
 function updateStatus(){
  const setup=document.getElementById('setupPrompt');
@@ -219,7 +229,7 @@ function aiTurn(){
  if(checkNoMoves()){finishGame('플레이어 1이 이동할 수 없습니다.',2,'no-moves');return}
  if(allRegionsDetermined()){finishGame('모든 영역이 확정되었습니다.',null,'territory');return}
 }
-function backHome(){clearInterval(timer);current=null;gameOver=true;document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
+function backHome(){clearInterval(timer);current=null;gameOver=true;document.getElementById('resultOverlay').classList.add('hidden');document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
 </script>
 </body>
 </html>
