@@ -273,6 +273,7 @@ let onlineStarting = false;
 const key=(x,y)=>`${x},${y}`;
 const inBounds=(x,y)=>x>=1&&x<=N&&y>=1&&y<=N;
 
+
 async function createRoom(){
   const name = document.getElementById('createName').value.trim();
 
@@ -283,8 +284,9 @@ async function createRoom(){
   }
 
   const fb = window.WALLGO_FIREBASE;
+  const api = window.WALLGO_DB_API;
 
-  if(!fb || !fb.user){
+  if(!fb || !fb.user || !api){
     alert('Firebase 연결을 먼저 확인해주세요.');
     return;
   }
@@ -295,27 +297,62 @@ async function createRoom(){
     rule: document.getElementById('createRule').value,
     time: Number(document.getElementById('createTime').value),
     host: fb.user.uid,
+    guest: null,
     createdAt: Date.now(),
     status: 'waiting'
   };
 
-  try {
-    const { ref, push, set } = await import(
-      'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js'
-    );
+  try{
+    const roomRef = api.push(api.ref(fb.db,'rooms'));
+    await api.set(roomRef,room);
 
-    const roomRef = push(ref(fb.db, 'rooms'));
-    await set(roomRef, room);
+    onlineRoomId = roomRef.key;
+    onlineRole = 'host';
+    myPlayer = 1;
+    onlineStarting = false;
+
+    if(roomUnsubscribe){
+      roomUnsubscribe();
+      roomUnsubscribe = null;
+    }
+
+    roomUnsubscribe = api.onValue(roomRef,async snapshot=>{
+      const data = snapshot.val();
+
+      if(!data || !data.guest || onlineStarting) return;
+
+      onlineStarting = true;
+
+      try{
+        startGame(
+          data.rule,
+          data.time,
+          '온라인 대국 · '+data.name,
+          false
+        );
+
+        await window.WALLGO_ONLINE.publish();
+
+        await window.WALLGO_ONLINE.listen(onlineRoomId);
+
+      }catch(error){
+        console.error('온라인 게임 시작 실패:',error);
+        onlineStarting = false;
+        alert('게임 시작에 실패했어요.');
+      }
+    });
 
     document.getElementById('createName').value = '';
     document.getElementById('createPass').value = '';
 
-    alert('온라인 대국방이 생성됐어요!');
-  } catch(error) {
-    console.error('방 생성 실패:', error);
+    alert('온라인 대국방이 생성됐어요! 참가자를 기다립니다.');
+
+  }catch(error){
+    console.error('방 생성 실패:',error);
     alert('방 생성에 실패했어요. 콘솔 오류를 확인해주세요.');
   }
 }
+
 
 async function renderRooms(){
   const el = document.getElementById('roomList');
@@ -364,6 +401,7 @@ async function renderRooms(){
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
 function closeModal(){document.getElementById('modalBg').style.display='none'}
+
 async function confirmJoin(){
   if(!pendingRoom) return;
 
@@ -384,21 +422,17 @@ async function confirmJoin(){
   }
 
   const roomId = pendingRoom.id;
-  const roomRef = api.ref(fb.db, 'rooms/' + roomId);
+  const roomRef = api.ref(fb.db,'rooms/'+roomId);
 
-  try {
-    const result = await api.runTransaction(roomRef, (room) => {
+  try{
+    const result = await api.runTransaction(roomRef,room=>{
       if(!room) return;
-
       if(room.host === fb.user.uid) return;
-
       if(room.guest) return;
-
       if(room.status !== 'waiting') return;
 
       room.guest = fb.user.uid;
       room.status = 'playing';
-
       return room;
     });
 
@@ -414,13 +448,21 @@ async function confirmJoin(){
 
     closeModal();
 
-    alert('플레이어 2로 입장했어요!');
+    document.getElementById('home').classList.add('hidden');
+    document.getElementById('game').classList.remove('hidden');
+    document.getElementById('gameTitle').textContent =
+      '온라인 대국 · '+result.snapshot.val().name;
+    document.getElementById('gameMeta').textContent =
+      '방장이 게임을 준비하고 있습니다.';
 
-  } catch(error) {
-    console.error('방 입장 실패:', error);
+    await window.WALLGO_ONLINE.listen(roomId);
+
+  }catch(error){
+    console.error('방 입장 실패:',error);
     alert('방 입장에 실패했어요. 콘솔 오류를 확인해주세요.');
   }
-}function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+aiLevel,true)}
+}
+function startAI(){aiLevel=document.getElementById('aiLevel').value;startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+aiLevel,true)}
 function startGame(rule,time,title,computer){
   current={rule,time,title};
   isAI=computer;
@@ -520,55 +562,98 @@ function legalMoves(p){
 }
 function stayInPlace(){if(current.rule!=='벽바둑 1'||phase!=='play'||!selectedPiece)return;const p=pieces.find(q=>q.id===selectedPiece);if(!p||p.owner!==turn)return;pendingMove={pieceId:p.id,x:p.x,y:p.y,fromX:p.x,fromY:p.y};phase='wall';document.getElementById('gameStatus').textContent='제자리 이동을 선택했습니다. 인접한 방향에 벽을 설치하세요.';renderBoard()}
 function onCellClick(x,y){
- if(gameOver)return;
+  if(gameOver)return;
 
- if(phase==='setup'){
-  if(isAI&&setupOrder[setupIndex]===2)return;
-  placeSetup(x,y);
-  return;
- }
+  // 온라인 대국: 현재 행동할 플레이어 확인
+  const activePlayer = phase==='setup'
+    ? setupOrder[setupIndex]
+    : turn;
 
- if(isAI&&turn===2)return;
- if(phase==='wall')return;
+  if(onlineRoomId && myPlayer!==activePlayer){
+    document.getElementById('gameStatus').textContent=
+      '상대방의 차례입니다. 잠시 기다려주세요.';
+    return;
+  }
 
- const occupant=getPieceAt(x,y);
+  if(phase==='setup'){
+    if(isAI&&setupOrder[setupIndex]===2)return;
+    placeSetup(x,y);
+    return;
+  }
 
- if(selectedPiece){
-  const p=pieces.find(q=>q.id===selectedPiece);
+  if(isAI&&turn===2)return;
+  if(phase==='wall')return;
+
+  const occupant=getPieceAt(x,y);
+
+  if(selectedPiece){
+    const p=pieces.find(q=>q.id===selectedPiece);
+
+    if(occupant&&occupant.owner===turn){
+      selectedPiece=occupant.id;
+      renderBoard();
+      return;
+    }
+
+    const move=legalMoves(p).find(q=>q.x===x&&q.y===y);
+
+    if(move){
+      pendingMove={
+        pieceId:p.id,x,y,
+        fromX:p.x,fromY:p.y
+      };
+
+      phase='wall';
+
+      document.getElementById('gameStatus').textContent=
+        `(${x},${y})로 이동 완료. 이제 인접한 방향에 벽을 설치하세요.`;
+
+      renderBoard();
+      return;
+    }
+  }
 
   if(occupant&&occupant.owner===turn){
-   selectedPiece=occupant.id;
-   renderBoard();
-   return;
+    selectedPiece=occupant.id;
+    renderBoard();
   }
-
-  const move=legalMoves(p).find(q=>q.x===x&&q.y===y);
-
-  if(move){
-   pendingMove={
-    pieceId:p.id,x,y,
-    fromX:p.x,fromY:p.y
-   };
-   phase='wall';
-   document.getElementById('gameStatus').textContent=
-    `(${x},${y})로 이동 완료. 이제 인접한 방향에 벽을 설치하세요.`;
-   renderBoard();
-   return;
-  }
- }
-
- if(occupant&&occupant.owner===turn){
-  selectedPiece=occupant.id;
-  renderBoard();
- }
 }
-function placeSetup(x,y,isAIPlacement=false){
- const owner=setupOrder[setupIndex];if(isAI&&owner===2&&!isAIPlacement)return;
- if(!inBounds(x,y)||getPieceAt(x,y))return;
- const type=current.rule==='벽바둑 2'?'square':'circle';addPiece(owner,x,y,type);setupAdded[owner]++;setupIndex++;
- if(setupIndex>=setupOrder.length){phase='play';turn=firstPlayer;selectedPiece=null;document.getElementById('gameStatus').textContent=`배치 완료! 플레이어 ${firstPlayer}부터 시작합니다.`;if(isAI&&turn===2)setTimeout(aiTurn,500);}
- else if(isAI&&setupOrder[setupIndex]===2){setTimeout(aiSetup,400)}
- renderBoard();updateStatus();
+async function placeSetup(x,y,isAIPlacement=false){
+  const owner=setupOrder[setupIndex];
+
+  if(isAI&&owner===2&&!isAIPlacement)return;
+  if(!inBounds(x,y)||getPieceAt(x,y))return;
+
+  const type=current.rule==='벽바둑 2'?'square':'circle';
+
+  addPiece(owner,x,y,type);
+  setupAdded[owner]++;
+  setupIndex++;
+
+  if(setupIndex>=setupOrder.length){
+    phase='play';
+    turn=firstPlayer;
+    selectedPiece=null;
+
+    document.getElementById('gameStatus').textContent=
+      `배치 완료! 플레이어 ${firstPlayer}부터 시작합니다.`;
+
+    if(isAI&&turn===2)setTimeout(aiTurn,500);
+  }
+  else if(isAI&&setupOrder[setupIndex]===2){
+    setTimeout(aiSetup,400);
+  }
+
+  renderBoard();
+  updateStatus();
+
+  if(onlineRoomId && !applyingRemoteState){
+    try{
+      await window.WALLGO_ONLINE.publish();
+    }catch(error){
+      console.error('말 배치 전송 실패:',error);
+    }
+  }
 }
 function maybeAISetup(){if(isAI&&phase==='setup'&&setupOrder[setupIndex]===2)setTimeout(aiSetup,450)}
 function aiSetup(){
@@ -642,18 +727,53 @@ function territoryData(){
 }
 function regionStats(){return territoryData().components.map(c=>c.cells.length).sort((a,b)=>b-a)}
 function allRegionsDetermined(){return territoryData().mixed===0;}
+
 function finishGame(reason,winner=null,kind='no-moves'){
- if(gameOver)return;gameOver=true;clearInterval(timer);selectedPiece=null;pendingMove=null;
- const stats=territoryData();let result='무승부';
- if(kind==='no-moves'&&winner)result=`플레이어 ${winner} 승리!`;
- else if(stats.p1>stats.p2)result='플레이어 1 승리!';else if(stats.p2>stats.p1)result='플레이어 2 승리!';
- document.getElementById('gameStatus').textContent=`대국 종료 · ${result} · ${reason}`;
- document.getElementById('setupPrompt').textContent=`최종 점수 — 플레이어 1(파랑): ${stats.p1}칸 · 플레이어 2(빨강): ${stats.p2}칸 · 미소유: ${stats.unclaimed}칸`;
- document.getElementById('timerStatus').textContent='대국 종료';document.getElementById('turnStatus').textContent=result;
- document.getElementById('resultTitle').textContent=result;document.getElementById('resultReason').textContent=reason;
- document.getElementById('resultP1').textContent=`${stats.p1}칸`;document.getElementById('resultP2').textContent=`${stats.p2}칸`;
- renderBoard();document.getElementById('resultOverlay').classList.remove('hidden');
+  if(gameOver)return;
+
+  gameOver=true;
+  clearInterval(timer);
+  selectedPiece=null;
+  pendingMove=null;
+
+  const stats=territoryData();
+
+  let result='무승부';
+
+  if(kind==='no-moves'&&winner){
+    result=`플레이어 ${winner} 승리!`;
+  }else if(stats.p1>stats.p2){
+    result='플레이어 1 승리!';
+  }else if(stats.p2>stats.p1){
+    result='플레이어 2 승리!';
+  }
+
+  document.getElementById('gameStatus').textContent=
+    `대국 종료 · ${result} · ${reason}`;
+
+  document.getElementById('setupPrompt').textContent=
+    `최종 점수 — 플레이어 1(파랑): ${stats.p1}칸 · 플레이어 2(빨강): ${stats.p2}칸 · 미소유: ${stats.unclaimed}칸`;
+
+  document.getElementById('timerStatus').textContent='대국 종료';
+  document.getElementById('turnStatus').textContent=result;
+
+  document.getElementById('resultTitle').textContent=result;
+  document.getElementById('resultReason').textContent=reason;
+  document.getElementById('resultP1').textContent=`${stats.p1}칸`;
+  document.getElementById('resultP2').textContent=`${stats.p2}칸`;
+
+  renderBoard();
+
+  document.getElementById('resultOverlay').classList.remove('hidden');
+
+  // 온라인 대국 결과 전송
+  if(onlineRoomId&&!applyingRemoteState){
+    window.WALLGO_ONLINE.publish().catch(error=>{
+      console.error('게임 결과 전송 실패:',error);
+    });
+  }
 }
+
 function updateStatus(){
  const setup=document.getElementById('setupPrompt');
  if(gameOver)return;
@@ -664,44 +784,99 @@ function updateStatus(){
  document.getElementById('timerStatus').textContent=`남은 시간: ${seconds}초`;renderChoices();
 }
 function tick(){
- if(!current||gameOver)return;
- seconds=Math.max(0,seconds-1);
- const timerEl=document.getElementById('timerStatus');
- timerEl.textContent=`남은 시간: ${seconds}초`;
- timerEl.classList.toggle('timer-warning',seconds<=10&&seconds>5);
- timerEl.classList.toggle('timer-critical',seconds<=5);
- if(seconds>0)return;
- const expiredPhase=phase;
- let timeoutMessage='';
- if(expiredPhase==='setup'){
-  const skippedOwner=setupOrder[setupIndex];
-  setupIndex++;
-  selectedPiece=null;pendingMove=null;
-  if(setupIndex>=setupOrder.length){phase='play';turn=firstPlayer;timeoutMessage=`플레이어 ${skippedOwner}의 배치 시간이 초과되어 배치 차례를 건너뛰었습니다. 플레이어 ${firstPlayer}부터 대국을 시작합니다.`;}
-  else{
-   const nextOwner=setupOrder[setupIndex];
-   timeoutMessage=`플레이어 ${skippedOwner}의 배치 시간이 초과되었습니다. 플레이어 ${nextOwner}의 배치 차례입니다.`;
+  if(!current||gameOver)return;
+
+  // 온라인에서는 현재 행동하는 플레이어만 시간 감소
+  if(onlineRoomId){
+    const activePlayer = phase==='setup'
+      ? setupOrder[setupIndex]
+      : turn;
+
+    if(myPlayer!==activePlayer)return;
   }
- }else{
-  if(expiredPhase==='wall'&&pendingMove){
-   pendingMove=null;
-   timeoutMessage='벽 설치 시간이 초과되어 이번 이동을 취소하고 차례를 넘깁니다.';
+
+  seconds=Math.max(0,seconds-1);
+
+  const timerEl=document.getElementById('timerStatus');
+  timerEl.textContent=`남은 시간: ${seconds}초`;
+
+  timerEl.classList.toggle('timer-warning',seconds<=10&&seconds>5);
+  timerEl.classList.toggle('timer-critical',seconds<=5);
+
+  if(seconds>0)return;
+
+  const expiredPhase=phase;
+  let timeoutMessage='';
+
+  if(expiredPhase==='setup'){
+    const skippedOwner=setupOrder[setupIndex];
+
+    setupIndex++;
+    selectedPiece=null;
+    pendingMove=null;
+
+    if(setupIndex>=setupOrder.length){
+      phase='play';
+      turn=firstPlayer;
+
+      timeoutMessage=
+        `플레이어 ${skippedOwner}의 배치 시간이 초과되어 배치 차례를 건너뛰었습니다. 플레이어 ${firstPlayer}부터 대국을 시작합니다.`;
+    }else{
+      const nextOwner=setupOrder[setupIndex];
+
+      timeoutMessage=
+        `플레이어 ${skippedOwner}의 배치 시간이 초과되었습니다. 플레이어 ${nextOwner}의 배치 차례입니다.`;
+    }
   }else{
-   timeoutMessage=`플레이어 ${turn}의 제한 시간이 초과되어 차례를 넘깁니다.`;
+    if(expiredPhase==='wall'&&pendingMove){
+      pendingMove=null;
+      timeoutMessage=
+        '벽 설치 시간이 초과되어 이번 이동을 취소하고 차례를 넘깁니다.';
+    }else{
+      timeoutMessage=
+        `플레이어 ${turn}의 제한 시간이 초과되어 차례를 넘깁니다.`;
+    }
+
+    phase='play';
+    selectedPiece=null;
+    turn=turn===1?2:1;
   }
-  phase='play';selectedPiece=null;turn=turn===1?2:1;
- }
- seconds=current.time;
- timerEl.classList.remove('timer-warning','timer-critical');
- renderBoard();
- document.getElementById('gameStatus').textContent=timeoutMessage;
- if(phase==='play'&&checkNoMoves()){
-  finishGame(`플레이어 ${turn}이 이동할 수 없습니다.`,turn===1?2:1,'no-moves');return;
- }
- if(isAI&&((phase==='setup'&&setupOrder[setupIndex]===2)||(phase==='play'&&turn===2))){
-  if(phase==='setup')setTimeout(aiSetup,350);else setTimeout(aiTurn,350);
- }
+
+  seconds=current.time;
+
+  timerEl.classList.remove('timer-warning','timer-critical');
+
+  renderBoard();
+
+  document.getElementById('gameStatus').textContent=timeoutMessage;
+
+  if(phase==='play'&&checkNoMoves()){
+    finishGame(
+      `플레이어 ${turn}이 이동할 수 없습니다.`,
+      turn===1?2:1,
+      'no-moves'
+    );
+  }
+
+  if(isAI&&(
+    (phase==='setup'&&setupOrder[setupIndex]===2)||
+    (phase==='play'&&turn===2)
+  )){
+    if(phase==='setup'){
+      setTimeout(aiSetup,350);
+    }else{
+      setTimeout(aiTurn,350);
+    }
+  }
+
+  // 제한시간 초과 결과를 상대방에게 전송
+  if(onlineRoomId&&!applyingRemoteState){
+    window.WALLGO_ONLINE.publish().catch(error=>{
+      console.error('시간 초과 상태 전송 실패:',error);
+    });
+  }
 }
+
 function aiTurn(){
  if(!isAI||turn!==2||phase!=='play'||gameOver)return;
  const options=[];for(const p of pieces.filter(p=>p.owner===2))for(const m of legalMoves(p))for(const d of ['up','right','down','left'])if(canPlaceWall(m.x,m.y,d))options.push({p,m,d});
@@ -755,8 +930,8 @@ window.WALLGO = {
     clearInterval(timer);
 
     if(current&&!gameOver){
-      timer=setInterval(tick,1000);
-    }
+  timer=setInterval(tick,1000);
+}
 
     renderBoard();
     updateStatus();
@@ -832,12 +1007,43 @@ window.WALLGO_ONLINE = {
       'rooms/' + roomId + '/game'
     );
 
+    
+window.WALLGO_ONLINE = {
+  async listen(roomId){
+    const fb = window.WALLGO_FIREBASE;
+    const api = window.WALLGO_DB_API;
+
+    if(!fb || !api) return;
+
+    if(stateUnsubscribe){
+      stateUnsubscribe();
+      stateUnsubscribe = null;
+    }
+
+    const gameRef = api.ref(
+      fb.db,
+      'rooms/' + roomId + '/game'
+    );
+
     stateUnsubscribe = api.onValue(gameRef, snapshot => {
       const state = snapshot.val();
 
       if(!state) return;
 
+      // 상대방의 게임 상태 적용
       window.WALLGO.setState(state);
+
+      // 게임 화면 표시
+      document.getElementById('home').classList.add('hidden');
+      document.getElementById('game').classList.remove('hidden');
+
+      if(current){
+        document.getElementById('gameTitle').textContent =
+          current.title || '온라인 대국';
+
+        document.getElementById('gameMeta').textContent =
+          current.rule + ' · 7×7 · 플레이어 ' + myPlayer;
+      }
     });
   },
 
@@ -856,6 +1062,7 @@ window.WALLGO_ONLINE = {
     await api.set(gameRef, window.WALLGO.getState());
   }
 };
+
 </script>
 </body>
 </html>
