@@ -264,7 +264,50 @@ const N=7;
 let rooms=[],pendingRoom=null,current=null,turn=1,timer=null,seconds=30,phase='setup',board=[],walls=new Set(),pieces=[],selectedPiece=null,pendingMove=null,setupOrder=[],setupIndex=0,setupAdded={1:0,2:0},isAI=false,aiLevel='쉬움',gameOver=false,firstPlayer=1;
 const key=(x,y)=>`${x},${y}`;
 const inBounds=(x,y)=>x>=1&&x<=N&&y>=1&&y<=N;
-function createRoom(){const name=document.getElementById('createName').value.trim();if(!name){alert('방 이름을 입력해주세요.');document.getElementById('createName').focus();return}const room={id:Date.now()+Math.random(),name,pass:document.getElementById('createPass').value,rule:document.getElementById('createRule').value,time:Number(document.getElementById('createTime').value)};rooms.unshift(room);renderRooms();document.getElementById('createName').value='';document.getElementById('createPass').value='';alert('데모 방이 생성됐어요! 공개 대국방 목록에서 확인할 수 있습니다.')}
+
+async function createRoom(){
+  const name = document.getElementById('createName').value.trim();
+
+  if(!name){
+    alert('방 이름을 입력해주세요.');
+    document.getElementById('createName').focus();
+    return;
+  }
+
+  const fb = window.WALLGO_FIREBASE;
+
+  if(!fb || !fb.user){
+    alert('Firebase 연결을 먼저 확인해주세요.');
+    return;
+  }
+
+  const room = {
+    name,
+    pass: document.getElementById('createPass').value,
+    rule: document.getElementById('createRule').value,
+    time: Number(document.getElementById('createTime').value),
+    host: fb.user.uid,
+    createdAt: Date.now(),
+    status: 'waiting'
+  };
+
+  try {
+    const { ref, push, set } = await import(
+      'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js'
+    );
+
+    const roomRef = push(ref(fb.db, 'rooms'));
+    await set(roomRef, room);
+
+    document.getElementById('createName').value = '';
+    document.getElementById('createPass').value = '';
+
+    alert('온라인 대국방이 생성됐어요!');
+  } catch(error) {
+    console.error('방 생성 실패:', error);
+    alert('방 생성에 실패했어요. 콘솔 오류를 확인해주세요.');
+  }
+}
 function renderRooms(){const el=document.getElementById('roomList');if(!rooms.length){el.innerHTML='<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';return}el.innerHTML=rooms.map(r=>`<div class="room"><div><strong>${escapeHTML(r.name)} ${r.pass?'<span class="tag">비밀번호</span>':'<span class="tag">바로 입장</span>'}</strong><small>${r.rule} · 턴 ${r.time}초 · 대기 중</small></div><div class="room-actions"><button onclick="openJoin('${r.id}')">입장하기</button></div></div>`).join('')}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
