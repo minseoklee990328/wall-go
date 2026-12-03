@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WALL GO — 전략의 한 수</title>
+<style>
+:root{--bg:#0b1020;--panel:#131c31;--panel2:#1a2740;--line:#2b3b59;--text:#edf3ff;--muted:#9aaaca;--accent:#8ce0c1;--accent2:#6cb9ff;--danger:#ff8e9c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1a3150 0,transparent 34%),var(--bg);color:var(--text);font-family:Inter,"Pretendard","Noto Sans KR",system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.wrap{max-width:1120px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 26px}
+.logo{font-weight:900;letter-spacing:.13em;font-size:25px}.logo span{color:var(--accent)}
+.pill{border:1px solid #31506b;color:var(--accent);border-radius:99px;padding:7px 12px;font-size:12px;letter-spacing:.08em}
+.hero{padding:34px 0 28px;display:grid;grid-template-columns:1.25fr .75fr;gap:22px;align-items:stretch}
+.hero-copy,.hero-art,.panel{background:linear-gradient(145deg,rgba(26,39,64,.96),rgba(16,25,44,.96));border:1px solid var(--line);border-radius:22px}
+.hero-copy{padding:34px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.18em;font-weight:800}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.03;margin:14px 0}.hero p{color:var(--muted);line-height:1.7;max-width:520px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.primary,.secondary,.ghost{padding:13px 18px;border-radius:12px;font-weight:800;transition:.2s}
+.primary{background:var(--accent);color:#0b1720}.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.secondary{background:var(--accent2);color:#071625}.ghost{background:#263652;color:var(--text);border:1px solid #3a4b69}
+.hero-art{display:flex;align-items:center;justify-content:center;min-height:250px;overflow:hidden;position:relative}
+.board-art{width:230px;height:230px;border-radius:16px;background:#d6bd8b;box-shadow:0 24px 50px #0008;transform:rotate(-7deg);padding:18px;display:grid;grid-template-columns:repeat(7,1fr);gap:0;position:relative}
+.board-art:before{content:"";position:absolute;inset:18px;background:repeating-linear-gradient(90deg,transparent 0 calc(16.666% - 1px),#755d3e calc(16.666% - 1px) 16.666%),repeating-linear-gradient(0deg,transparent 0 calc(16.666% - 1px),#755d3e calc(16.666% - 1px) 16.666%)}
+.stone{z-index:1;width:23px;height:23px;border-radius:50%;align-self:center;justify-self:center;box-shadow:inset -3px -4px 6px #0006,0 2px 4px #0005}.black{background:#20232b}.white{background:#f6f3e9}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:26px 0 14px}.section-head h2{margin:0;font-size:22px}.sub{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{padding:22px}.panel h3{margin:0 0 7px;font-size:18px}.panel p{color:var(--muted);font-size:13px;margin:0 0 18px}
+label{display:block;color:#c7d3e9;font-size:13px;font-weight:700;margin:13px 0 7px}
+input,select{width:100%;background:#0d1628;color:var(--text);border:1px solid #354866;border-radius:10px;padding:12px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-wide{width:100%;margin-top:16px}
+.room-list{display:grid;gap:10px}
+.room{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0e182b;border:1px solid #2b3d5c;border-radius:14px;padding:14px}
+.room strong{display:block;margin-bottom:5px}.room small{color:var(--muted)}
+.tag{font-size:11px;color:var(--accent);border:1px solid #335a58;border-radius:99px;padding:4px 8px;margin-left:6px}
+.room-actions{display:flex;align-items:center;gap:8px}.room-actions button{padding:9px 12px;border-radius:9px;background:#263a57;color:white;font-weight:700}
+.empty{color:var(--muted);padding:20px;text-align:center;border:1px dashed #344664;border-radius:12px}
+footer{color:#71819e;font-size:12px;text-align:center;padding:30px 0 10px}
+.modal-bg{position:fixed;inset:0;background:#050914c9;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal{width:min(500px,100%);background:#15223a;border:1px solid #405372;border-radius:20px;padding:24px;box-shadow:0 25px 80px #0009}
+.modal-top{display:flex;justify-content:space-between;align-items:center}.close{background:#293a57;color:white;border-radius:9px;padding:7px 11px}
+.game-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.game-board{margin:20px auto;background:#d9c393;padding:18px;border-radius:14px;width:min(100%,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);gap:0;box-shadow:0 16px 36px #0006}
+.cell{position:relative;border:0;background:transparent;min-width:0;padding:0}
+.cell:before,.cell:after{content:"";position:absolute;background:#826b49}
+.cell:before{height:1px;left:50%;right:-50%;top:50%}.cell:after{width:1px;top:50%;bottom:-50%;left:50%}
+.cell:nth-child(9n):before{right:50%}.cell:nth-last-child(-n+9):after{bottom:50%}
+.piece{position:absolute;width:74%;height:74%;left:13%;top:13%;border-radius:50%;z-index:2;box-shadow:inset -3px -4px 6px #0005,0 2px 3px #0005}
+.piece.b{background:#171a21}.piece.w{background:#faf8ef}
+.status{background:#0d182b;border:1px solid #30425f;padding:12px 15px;border-radius:12px;color:var(--muted);font-size:13px}
+.hidden{display:none!important}
+@media(max-width:760px){.wrap{padding:16px}.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{grid-template-columns:1fr}.hero-copy{padding:25px}.room{align-items:flex-start}.room-actions{flex-direction:column}.room-actions button{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">WALL <span>GO</span></div><div class="pill">STRATEGY GAME · BETA</div></header>
+<main id="home">
+<section class="hero">
+ <div class="hero-copy"><div class="eyebrow">THINK · BUILD · WIN</div><h1>한 수 앞을<br>설계하다.</h1><p>친구와 함께하거나 컴퓨터를 상대로 전략 대결을 펼쳐보세요. 규칙과 턴 제한 시간을 선택하고 나만의 대국을 시작할 수 있습니다.</p><div class="actions"><button class="primary" onclick="document.getElementById('createName').focus()">＋ 방 만들기</button><button class="secondary" onclick="startAI()">컴퓨터와 대국</button></div></div>
+ <div class="hero-art"><div class="board-art"><i class="stone black" style="grid-area:2/2"></i><i class="stone white" style="grid-area:2/5"></i><i class="stone black" style="grid-area:4/4"></i><i class="stone white" style="grid-area:5/3"></i><i class="stone black" style="grid-area:6/6"></i></div></div>
+</section>
+<div class="section-head"><div><h2>대국 설정</h2><div class="sub">방을 만들거나 컴퓨터 대전을 시작할 때 사용할 설정</div></div></div>
+<section class="grid">
+ <div class="panel"><h3>공개 대국방 만들기</h3><p>모든 방은 공개 목록에 표시됩니다. 비밀번호는 선택 사항입니다.</p>
+  <label for="createName">방 이름</label><input id="createName" maxlength="24" placeholder="예: 금요일 저녁 한 판">
+  <label for="createPass">비밀번호 (선택)</label><input id="createPass" type="password" maxlength="24" placeholder="비밀번호 없이도 만들 수 있어요">
+  <div class="row"><div><label for="createRule">게임 규칙</label><select id="createRule"><option value="벽바둑 1">벽바둑 1</option><option value="벽바둑 2">벽바둑 2</option></select></div><div><label for="createTime">턴 제한 시간</label><select id="createTime"><option value="30">30초</option><option value="60">60초</option></select></div></div>
+  <button class="primary btn-wide" onclick="createRoom()">방 만들기</button>
+ </div>
+ <div class="panel"><h3>컴퓨터와 대국</h3><p>혼자서 연습하고 전략을 시험해보세요.</p>
+  <label for="aiRule">게임 규칙</label><select id="aiRule"><option value="벽바둑 1">벽바둑 1</option><option value="벽바둑 2">벽바둑 2</option></select>
+  <label for="aiTime">턴 제한 시간</label><select id="aiTime"><option value="30">30초</option><option value="60">60초</option></select>
+  <label for="aiLevel">컴퓨터 난이도</label><select id="aiLevel"><option>쉬움</option><option>보통</option><option>어려움</option></select>
+  <button class="secondary btn-wide" onclick="startAI()">컴퓨터 대국 시작</button>
+ </div>
+</section>
+<div class="section-head"><div><h2>공개 대국방</h2><div class="sub">현재 이 브라우저에서 생성된 데모 방</div></div><button class="ghost" onclick="renderRooms()">새로고침</button></div>
+<section class="panel"><div class="room-list" id="roomList"><div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div></div></section>
+</main>
+<section id="game" class="hidden">
+ <div class="game-top"><div><div class="eyebrow">MATCH IN PROGRESS</div><h2 id="gameTitle">대국</h2><div class="sub" id="gameMeta"></div></div><button class="ghost" onclick="backHome()">대국실 나가기</button></div>
+ <div class="status" id="gameStatus">검은 돌 차례 · 보드 데모</div>
+ <div class="game-board" id="gameBoard" aria-label="대국 보드"></div>
+ <div class="row"><div class="status" id="timerStatus">남은 시간: 30초</div><div class="status" id="turnStatus">검은 돌 차례</div></div>
+ <p class="sub" style="text-align:center;margin-top:14px">현재 보드는 화면 시연용입니다. 실제 벽바둑의 이동·벽 설치·승리 판정 규칙은 검증된 규칙 자료를 반영한 뒤 연결됩니다.</p>
+</section>
+<footer>WALL GO · 첫 번째 프로토타입 · 온라인 멀티플레이 서버 연결 전</footer>
+</div>
+<div class="modal-bg" id="modalBg"><div class="modal"><div class="modal-top"><h3 id="modalTitle">방 입장</h3><button class="close" onclick="closeModal()">닫기</button></div><p class="sub" id="modalInfo"></p><div id="passwordArea"><label for="joinPass">방 비밀번호</label><input id="joinPass" type="password" placeholder="비밀번호 입력"></div><button class="primary btn-wide" onclick="confirmJoin()">입장하기</button><div class="sub" id="modalError" style="color:var(--danger);margin-top:10px"></div></div></div>
+<script>
+let rooms=[], pendingRoom=null, current=null, turn='black', timer=null, seconds=30, board=[];
+function createRoom(){
+ const name=document.getElementById('createName').value.trim();
+ if(!name){alert('방 이름을 입력해주세요.');document.getElementById('createName').focus();return}
+ const room={id:Date.now()+Math.random(),name,pass:document.getElementById('createPass').value,rule:document.getElementById('createRule').value,time:Number(document.getElementById('createTime').value),players:1};
+ rooms.unshift(room);renderRooms();document.getElementById('createName').value='';document.getElementById('createPass').value='';
+ alert('데모 방이 생성됐어요! 공개 대국방 목록에서 확인할 수 있습니다.');
+}
+function renderRooms(){
+ const el=document.getElementById('roomList');
+ if(!rooms.length){el.innerHTML='<div class="empty">아직 생성된 방이 없습니다. 첫 번째 방을 만들어보세요.</div>';return}
+ el.innerHTML=rooms.map(r=>`<div class="room"><div><strong>${escapeHTML(r.name)} ${r.pass?'<span class="tag">비밀번호</span>':'<span class="tag">바로 입장</span>'}</strong><small>${r.rule} · 턴 ${r.time}초 · 대기 중</small></div><div class="room-actions"><button onclick="openJoin('${r.id}')">입장하기</button></div></div>`).join('');
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openJoin(id){pendingRoom=rooms.find(r=>String(r.id)===String(id));if(!pendingRoom)return;document.getElementById('modalTitle').textContent=pendingRoom.name;document.getElementById('modalInfo').textContent=pendingRoom.rule+' · 턴 '+pendingRoom.time+'초';document.getElementById('passwordArea').classList.toggle('hidden',!pendingRoom.pass);document.getElementById('joinPass').value='';document.getElementById('modalError').textContent='';document.getElementById('modalBg').style.display='flex'}
+function closeModal(){document.getElementById('modalBg').style.display='none'}
+function confirmJoin(){if(!pendingRoom)return;const p=document.getElementById('joinPass').value;if(pendingRoom.pass!==p){document.getElementById('modalError').textContent='비밀번호가 올바르지 않습니다.';return}const r=pendingRoom;closeModal();startGame(r.rule,r.time,'친구 대국 · '+r.name)}
+function startAI(){startGame(document.getElementById('aiRule').value,Number(document.getElementById('aiTime').value),'컴퓨터 대국 · '+document.getElementById('aiLevel').value)}
+function startGame(rule,time,title){
+ current={rule,time,title};seconds=time;turn='black';board=Array(81).fill(null);
+ document.getElementById('home').classList.add('hidden');document.getElementById('game').classList.remove('hidden');
+ document.getElementById('gameTitle').textContent=title;document.getElementById('gameMeta').textContent=rule+' · 턴 제한 '+time+'초';
+ drawBoard();updateTimer();clearInterval(timer);timer=setInterval(tick,1000);
+}
+function drawBoard(){
+ const el=document.getElementById('gameBoard');el.innerHTML='';
+ board.forEach((v,i)=>{const b=document.createElement('button');b.className='cell';b.setAttribute('aria-label','보드 칸 '+(i+1));if(v){const s=document.createElement('span');s.className='piece '+(v==='black'?'b':'w');b.appendChild(s)}b.onclick=()=>playCell(i);el.appendChild(b)});
+}
+function playCell(i){if(board[i])return;board[i]=turn;turn=turn==='black'?'white':'black';seconds=current.time;drawBoard();updateTimer();document.getElementById('gameStatus').textContent=(turn==='black'?'검은 돌':'흰 돌')+' 차례 · 보드 데모';if(current.title.startsWith('컴퓨터')&&turn==='white'){setTimeout(()=>{let empty=board.map((v,i)=>v===null?i:-1).filter(i=>i>=0);if(empty.length){board[empty[Math.floor(Math.random()*empty.length)]]='white';turn='black';seconds=current.time;drawBoard();updateTimer();}},450)}}
+function tick(){if(!current)return;seconds--;updateTimer();if(seconds<=0){clearInterval(timer);document.getElementById('gameStatus').textContent='시간 초과 · 데모에서는 턴이 자동으로 넘어갑니다.';turn=turn==='black'?'white':'black';seconds=current.time;timer=setInterval(tick,1000);updateTimer()}}
+function updateTimer(){document.getElementById('timerStatus').textContent='남은 시간: '+seconds+'초';document.getElementById('turnStatus').textContent=(turn==='black'?'검은 돌':'흰 돌')+' 차례'}
+function backHome(){clearInterval(timer);current=null;document.getElementById('game').classList.add('hidden');document.getElementById('home').classList.remove('hidden')}
+</script>
+</body>
+</html>
