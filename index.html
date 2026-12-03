@@ -989,23 +989,7 @@ window.WALLGO_DB_API = {
       console.error("Firebase 연결 실패:", error);
       alert("Firebase 연결에 실패했어요. 오류를 확인해 주세요.");
     });
- // 온라인 게임 상태 구독
-window.WALLGO_ONLINE = {
-  async listen(roomId){
-    const fb = window.WALLGO_FIREBASE;
-    const api = window.WALLGO_DB_API;
 
-    if(!fb || !api) return;
-
-    if(stateUnsubscribe){
-      stateUnsubscribe();
-      stateUnsubscribe = null;
-    }
-
-    const gameRef = api.ref(
-      fb.db,
-      'rooms/' + roomId + '/game'
-    );
 
     
 window.WALLGO_ONLINE = {
