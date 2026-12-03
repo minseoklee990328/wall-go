@@ -629,7 +629,19 @@ window.WALLGO = {
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-  import { getDatabase } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+  import {
+  getDatabase,
+  ref,
+  push,
+  set,
+  onValue,
+  runTransaction,
+  update
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+window.WALLGO_DB_API = {
+  ref, push, set, onValue, runTransaction, update
+};
 
   const firebaseConfig = {
     apiKey: "AIzaSyCL1o-XPdrXCdSAb6vD9aIqgyo3FQPq8Y8",
