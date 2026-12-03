@@ -641,6 +641,7 @@ window.WALLGO = {
   signInAnonymously(auth)
     .then(({ user }) => {
       window.WALLGO_FIREBASE = { auth, db, user };
+      window.renderRooms();
       console.log("WALL GO Firebase 연결 성공!");
     })
     .catch((error) => {
